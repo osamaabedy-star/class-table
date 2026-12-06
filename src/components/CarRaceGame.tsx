@@ -40,6 +40,10 @@ import { toHindi } from '../utils/format';
 
 interface CarRaceGameProps {
   onBack: () => void;
+  backLabel?: string;
+  stageNumber?: number;
+  onStageComplete?: (stars: number) => void;
+  onNextStage?: () => void;
 }
 
 type Difficulty = 'easy' | 'medium' | 'hard';
@@ -264,7 +268,13 @@ const CartoonRaceCar: React.FC<{
   );
 };
 
-export const CarRaceGame: React.FC<CarRaceGameProps> = ({ onBack }) => {
+export const CarRaceGame: React.FC<CarRaceGameProps> = ({
+  onBack,
+  backLabel = 'العودة للرئيسية',
+  stageNumber,
+  onStageComplete,
+  onNextStage
+}) => {
   const [phase, setPhase] = useState<'setup' | 'playing' | 'finished'>('setup');
   const [soundOn, setSoundOn] = useState<boolean>(true);
 
@@ -575,9 +585,15 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({ onBack }) => {
         setWinnerSide(winner);
         setFinishReason(reason);
         setPhase('finished');
+
+        if (onStageComplete) {
+          const p1Acc = p1.answeredCount > 0 ? p1.correctCount / p1.answeredCount : 0;
+          const stars = winner === 'p1' || p1Acc >= 0.85 ? 3 : p1Acc >= 0.6 ? 2 : 1;
+          onStageComplete(stars);
+        }
       }, 1500);
     },
-    [playerMode, soloWithBot]
+    [playerMode, soloWithBot, onStageComplete]
   );
 
   // حساب زمن إجابة المتسابق الآلي التالي حسب مستوى الصعوبة
@@ -1357,10 +1373,10 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({ onBack }) => {
             className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <ArrowRight className="w-3.5 h-3.5" />
-            <span>العودة للرئيسية</span>
+            <span>{backLabel}</span>
           </button>
           <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif]">
-            🏎️ سباق أبطال جدول الضرب
+            {stageNumber ? `المرحلة ${toHindi(stageNumber)}: ` : ''}🏎️ سباق أبطال جدول الضرب
           </h2>
         </div>
 
@@ -2002,6 +2018,18 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({ onBack }) => {
               >
                 تعديل الإعدادات
               </button>
+              {onNextStage && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sounds.playTap();
+                    onNextStage();
+                  }}
+                  className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg cursor-pointer"
+                >
+                  المرحلة التالية ⏭️
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -2010,7 +2038,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({ onBack }) => {
                 }}
                 className="px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm cursor-pointer"
               >
-                العودة للرئيسية
+                {backLabel}
               </button>
             </div>
           </motion.div>

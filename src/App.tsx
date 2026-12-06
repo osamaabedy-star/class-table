@@ -37,7 +37,7 @@ import {
   ShieldCheck,
   Share2,
   ExternalLink,
-  Car
+  Gamepad2
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import confetti from 'canvas-confetti';
@@ -54,6 +54,8 @@ import { TeacherLiveGameDashboard } from './components/TeacherLiveGameDashboard'
 import { SoloPracticeGame } from './components/SoloPracticeGame';
 import { HonorBoardModal } from './components/HonorBoardModal';
 import { CarRaceGame } from './components/CarRaceGame';
+import { GamesHub } from './components/GamesHub';
+import gamesArcadeCoverImg from './assets/images/games_arcade_hub_cover_1796542187796.jpg';
 import { getPublicUrl, copyToClipboard, getCustomBaseUrl, setCustomBaseUrl } from './utils/publicUrl';
 import { 
   SchoolStudent, 
@@ -572,7 +574,8 @@ const JoinRoomView: React.FC<JoinRoomViewProps> = ({
 // MAIN APP COMPONENT
 // -------------------------------------------------------------
 export default function App() {
-  const [view, setView] = useState<'home' | 'create' | 'join' | 'lobby' | 'game' | 'leaderboard' | 'direct_board' | 'admin' | 'solo_practice' | 'car_race'>('home');
+  const [view, setView] = useState<'home' | 'create' | 'join' | 'lobby' | 'game' | 'leaderboard' | 'direct_board' | 'admin' | 'solo_practice' | 'car_race' | 'games_hub'>('home');
+  const [gamesCoverBroken, setGamesCoverBroken] = useState<boolean>(false);
   const [isHonorBoardOpen, setIsHonorBoardOpen] = useState<boolean>(false);
   const [createType, setCreateType] = useState<'duel' | 'group'>('duel');
   const [roomId, setRoomId] = useState<string>('');
@@ -1059,157 +1062,119 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Hub: Calm, Spacious, Luxurious Card Layout */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6 max-w-6xl mx-auto w-full my-auto space-y-6">
+      {/* Main Hub: Compact, Balanced 3-Card Layout */}
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-5 max-w-4xl mx-auto w-full my-auto space-y-5">
         {/* Title & Subtitle */}
-        <div className="text-center space-y-2">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight font-['El_Messiri',serif]">
-            مسابقة جدول الضرب والحساب الذهني
+        <div className="text-center space-y-1.5">
+          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-['El_Messiri',serif]">
+            مسابقة جدول الضرب والقسمة
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 font-bold max-w-lg mx-auto">
-            منصة مدارس رياض الإبداع الأهلية التفاعلية • تنمية مهارات الحساب الذهني وسرعة البديهة
+            منصة مدارس رياض الإبداع الأهلية · مسابقات صفية وتدريب فردي وألعاب تفاعلية على مراحل
           </p>
         </div>
 
-        {/* Core Cards: Symmetrical & Direct */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 w-full pt-2">
-          {/* Card 1: Classroom Smart Board Mode */}
+        {/* Compact Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full items-stretch">
+          {/* Card 1: Classroom Smart Board Mode (Compact) */}
           <motion.div
-            whileHover={{ y: -3, scale: 1.01 }}
-            className="p-6 rounded-3xl bg-gradient-to-b from-slate-900 via-slate-900/90 to-slate-950 border-2 border-amber-500/40 hover:border-amber-400/80 text-white shadow-2xl shadow-amber-500/10 text-right flex flex-col justify-between space-y-5 transition-all"
+            whileHover={{ y: -2 }}
+            className="p-4 rounded-2xl bg-slate-900 border border-amber-500/40 hover:border-amber-400 text-white shadow-lg text-right flex flex-col justify-between space-y-4 transition-all"
           >
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-400 flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/10">
-                  <Trophy className="w-7 h-7" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
-                    للشاشات والسبورات الذكية
-                  </span>
-                  <h3 className="text-xl font-black text-white font-['El_Messiri',serif]">
-                    مسابقة السبورة الصفية
-                  </h3>
-                </div>
+            <div className="space-y-2.5">
+              <div className="h-24 w-full rounded-xl bg-gradient-to-br from-amber-500/20 via-slate-950 to-slate-900 border border-amber-500/25 flex flex-col items-center justify-center gap-1.5">
+                <Trophy className="w-8 h-8 text-amber-400" />
+                <span className="text-[11px] font-bold text-amber-300">للسبورة الذكية والفصل</span>
               </div>
-
-              <p className="text-xs text-slate-300 font-medium leading-relaxed">
-                تنافس صفي مباشر بين الطلاب بنظام الدور • بنك أسئلة شامل بدون أي تكرار • استراحة مجدولة • تحديد فوري للإجابة الصحيحة.
-              </p>
-
-              {/* Feature Badges */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <span className="text-[10px] font-bold bg-amber-500/10 text-amber-300 px-2.5 py-1 rounded-lg border border-amber-500/30">
-                  🎯 بدون تكرار
-                </span>
-                <span className="text-[10px] font-bold bg-amber-500/10 text-amber-300 px-2.5 py-1 rounded-lg border border-amber-500/30">
-                  ☕ استراحة ذكية
-                </span>
-                <span className="text-[10px] font-bold bg-amber-500/10 text-amber-300 px-2.5 py-1 rounded-lg border border-amber-500/30">
-                  🏆 ترتيب وفرسان
-                </span>
+              <div>
+                <h3 className="text-lg font-black text-white font-['El_Messiri',serif]">
+                  مسابقة السبورة الصفية
+                </h3>
+                <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
+                  تنافس صفي مباشر بنظام الدور، أسئلة دون تكرار، استراحة، وترتيب فوري.
+                </p>
               </div>
             </div>
 
             <button
               onClick={() => { sounds.playTap(); setView('direct_board'); }}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 active:scale-95 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-amber-500/25 transition-all border border-amber-300 cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 active:scale-95 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer whitespace-nowrap"
             >
-              <span>بدء مسابقة السبورة الصفية</span>
+              <span>بدء مسابقة الفصل</span>
               <ChevronLeft className="w-4 h-4" />
             </button>
           </motion.div>
 
-          {/* Card 2: Solo Practice Blitz */}
+          {/* Card 2: Solo Practice Blitz (Compact) */}
           <motion.div
-            whileHover={{ y: -3, scale: 1.01 }}
-            className="p-6 rounded-3xl bg-gradient-to-b from-slate-900 via-slate-900/90 to-slate-950 border-2 border-indigo-500/40 hover:border-indigo-400/80 text-white shadow-2xl shadow-indigo-500/10 text-right flex flex-col justify-between space-y-5 transition-all"
+            whileHover={{ y: -2 }}
+            className="p-4 rounded-2xl bg-slate-900 border border-indigo-500/40 hover:border-indigo-400 text-white shadow-lg text-right flex flex-col justify-between space-y-4 transition-all"
           >
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 text-indigo-400 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/10">
-                  <Flame className="w-7 h-7 text-indigo-300" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-indigo-400 block">
-                    تحدي فردي سريع
-                  </span>
-                  <h3 className="text-xl font-black text-white font-['El_Messiri',serif]">
-                    التدريب الفردي السريع
-                  </h3>
-                </div>
+            <div className="space-y-2.5">
+              <div className="h-24 w-full rounded-xl bg-gradient-to-br from-indigo-500/20 via-slate-950 to-slate-900 border border-indigo-500/25 flex flex-col items-center justify-center gap-1.5">
+                <Flame className="w-8 h-8 text-indigo-300" />
+                <span className="text-[11px] font-bold text-indigo-300">تحدي فردي سريع</span>
               </div>
-
-              <p className="text-xs text-slate-300 font-medium leading-relaxed">
-                تدريب مكثف للطالب مع اختيار عدد الأسئلة والوقت • ترسيخ جداول الضرب والقسمة • شهادات تفوق للمتميزين فوق ٩٠٪.
-              </p>
-
-              {/* Feature Badges */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <span className="text-[10px] font-bold bg-indigo-500/10 text-indigo-300 px-2.5 py-1 rounded-lg border border-indigo-500/30">
-                  ⚡ سرعة بديهة
-                </span>
-                <span className="text-[10px] font-bold bg-indigo-500/10 text-indigo-300 px-2.5 py-1 rounded-lg border border-indigo-500/30">
-                  🔥 نقاط متتالية
-                </span>
-                <span className="text-[10px] font-bold bg-indigo-500/10 text-indigo-300 px-2.5 py-1 rounded-lg border border-indigo-500/30">
-                  🎖️ شهادات تميز
-                </span>
+              <div>
+                <h3 className="text-lg font-black text-white font-['El_Messiri',serif]">
+                  التدريب الفردي السريع
+                </h3>
+                <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
+                  اختر الجداول والعدد والوقت مع استراحة اختيارية وشهادة تفوق فوق ٩٠٪.
+                </p>
               </div>
             </div>
 
             <button
               onClick={() => { sounds.playTap(); setView('solo_practice'); }}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-indigo-600 hover:from-indigo-500 hover:to-indigo-400 active:scale-95 text-white font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-indigo-600/25 transition-all border border-indigo-400 cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 active:scale-95 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer whitespace-nowrap"
             >
-              <span>بدء التدريب الفردي السريع ⚡</span>
+              <span>بدء التدريب الفردي</span>
               <ChevronLeft className="w-4 h-4" />
             </button>
           </motion.div>
 
-          {/* Card 3: Car Race Champions Game */}
+          {/* Card 3: Dedicated Games Hub with Vibrant Preview Image */}
           <motion.div
-            whileHover={{ y: -3, scale: 1.01 }}
-            className="p-6 rounded-3xl bg-gradient-to-b from-slate-900 via-slate-900/90 to-slate-950 border-2 border-cyan-500/40 hover:border-cyan-400/80 text-white shadow-2xl shadow-cyan-500/10 text-right flex flex-col justify-between space-y-5 transition-all"
+            whileHover={{ y: -2 }}
+            className="p-4 rounded-2xl bg-slate-900 border border-cyan-500/45 hover:border-cyan-400 text-white shadow-lg text-right flex flex-col justify-between space-y-4 transition-all"
           >
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-400 flex items-center justify-center shrink-0 shadow-lg shadow-cyan-500/10">
-                  <Car className="w-7 h-7 text-cyan-300" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-cyan-400 block">
-                    تحدي ثنائي متزامن
-                  </span>
-                  <h3 className="text-xl font-black text-white font-['El_Messiri',serif]">
-                    سباق أبطال جدول الضرب
-                  </h3>
-                </div>
+            <div className="space-y-2.5">
+              <div className="relative h-24 w-full rounded-xl overflow-hidden bg-slate-950 border border-cyan-500/30">
+                {!gamesCoverBroken ? (
+                  <img
+                    src={gamesArcadeCoverImg}
+                    alt="قسم الألعاب التفاعلية"
+                    referrerPolicy="no-referrer"
+                    onError={() => setGamesCoverBroken(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-cyan-500/25 via-slate-950 to-slate-900 flex items-center justify-center">
+                    <Gamepad2 className="w-8 h-8 text-cyan-300" />
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-transparent" />
+                <span className="absolute bottom-1.5 right-2.5 text-[11px] font-black text-cyan-300 drop-shadow">
+                  ٤ مراحل مشوّقة 🎮
+                </span>
               </div>
 
-              <p className="text-xs text-slate-300 font-medium leading-relaxed">
-                تنافس تفاعلي بين طالبين • كل إجابة صحيحة سريعة تضيف وقوداً يضاعف سرعة السيارة نحو خط النهاية.
-              </p>
-
-              {/* Feature Badges */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <span className="text-[10px] font-bold bg-cyan-500/10 text-cyan-300 px-2.5 py-1 rounded-lg border border-cyan-500/30">
-                  🏎️ سيارتان متسابقتان
-                </span>
-                <span className="text-[10px] font-bold bg-cyan-500/10 text-cyan-300 px-2.5 py-1 rounded-lg border border-cyan-500/30">
-                  ⛽ وقود وتسارع
-                </span>
-                <span className="text-[10px] font-bold bg-cyan-500/10 text-cyan-300 px-2.5 py-1 rounded-lg border border-cyan-500/30">
-                  🏁 خط النهاية
-                </span>
+              <div>
+                <h3 className="text-lg font-black text-white font-['El_Messiri',serif]">
+                  قسم الألعاب التفاعلية
+                </h3>
+                <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
+                  مراحل متدرجة: سباق السيارات، صياد البط، البالونات، وركلات الترجيح.
+                </p>
               </div>
             </div>
 
             <button
-              onClick={() => { sounds.playTap(); setView('car_race'); }}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-cyan-400 hover:from-cyan-400 hover:to-sky-300 active:scale-95 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-cyan-500/25 transition-all border border-cyan-300 cursor-pointer"
+              onClick={() => { sounds.playTap(); setView('games_hub'); }}
+              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-400 hover:from-cyan-400 hover:to-sky-300 active:scale-95 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer whitespace-nowrap"
             >
-              <span>سباق السيارات 🏎️</span>
+              <span>دخول قسم الألعاب 🎮</span>
               <ChevronLeft className="w-4 h-4" />
             </button>
           </motion.div>
@@ -1815,6 +1780,9 @@ export default function App() {
       )}
       {view === 'car_race' && (
         <CarRaceGame onBack={() => setView('home')} />
+      )}
+      {view === 'games_hub' && (
+        <GamesHub onBack={() => setView('home')} />
       )}
 
       {/* Student Picker Modal for Selecting from School Roster */}
