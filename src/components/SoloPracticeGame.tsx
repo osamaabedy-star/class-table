@@ -378,121 +378,100 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
           >
             {/* العنوان */}
             <div className="text-center space-y-1 pb-2 border-b border-slate-800/80">
-              <h1 className="text-xl sm:text-2xl font-black text-white font-['El_Messiri',serif]">
-                إعداد التدريب الفردي
+              <h1 className="text-lg sm:text-xl font-black text-white font-['El_Messiri',serif]">
+                ⚡ إعداد التدريب الفردي
               </h1>
-              <p className="text-xs text-slate-400 font-bold">
-                اختر الجداول وعدد الأسئلة والوقت المناسب ثم ابدأ التحدي دون تكرار للأسئلة
-              </p>
             </div>
 
-            {/* الخطوة ١: اسم المتدرب */}
-            <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80 space-y-2">
-              <label className="text-xs font-black text-amber-400 block">
-                ١. اسم الطالب المتدرب:
-              </label>
-              <input
-                type="text"
-                value={studentName}
-                onChange={e => setStudentName(e.target.value)}
-                placeholder="اكتب اسمك هنا..."
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white outline-none focus:border-amber-400 transition-colors"
-              />
-            </div>
+            {/* الخطوة ١: الاسم ونوع العملية في صف واحد صغير */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch">
+              <div className="bg-slate-950/70 px-3 py-2 rounded-xl border border-slate-800 flex items-center gap-2">
+                <label className="text-[11px] font-black text-amber-400 whitespace-nowrap shrink-0">
+                  الاسم:
+                </label>
+                <input
+                  type="text"
+                  value={studentName}
+                  onChange={e => setStudentName(e.target.value)}
+                  placeholder="اكتب اسمك..."
+                  className="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-amber-400"
+                />
+              </div>
 
-            {/* الخطوة ٢: الجداول والعملية */}
-            <div className="space-y-2">
-              <CompactTableSelector
-                selectedTables={selectedTables}
-                onChange={setSelectedTables}
-                minTable={2}
-                label="٢. الجداول"
-              />
-
-              {/* اختيار نوع العملية */}
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: 'multi', label: 'الضرب فقط (×)' },
-                  { id: 'divi', label: 'القسمة فقط (÷)' },
-                  { id: 'mixed', label: 'مختلط (× و ÷)' }
-                ].map(m => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => { sounds.playTap(); setOpMode(m.id as 'multi' | 'divi' | 'mixed'); }}
-                    className={`py-2 rounded-xl text-xs font-black border transition-all ${
-                      opMode === m.id
-                        ? 'bg-indigo-600 text-white border-indigo-400 shadow-sm'
-                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
+              <div className="bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black text-amber-400 shrink-0">النوع:</span>
+                <div className="grid grid-cols-3 gap-1 flex-1">
+                  {[
+                    { id: 'multi', label: 'ضرب ×' },
+                    { id: 'divi', label: 'قسمة ÷' },
+                    { id: 'mixed', label: 'مختلط' }
+                  ].map(m => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => { sounds.playTap(); setOpMode(m.id as 'multi' | 'divi' | 'mixed'); }}
+                      className={`py-1.5 rounded-lg text-[11px] font-black border cursor-pointer ${
+                        opMode === m.id
+                          ? 'bg-indigo-600 text-white border-indigo-400'
+                          : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
-            {/* الخطوة ٣: عدد الأسئلة والوقت بتنظيم نظيف ومريح */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* عدد الأسئلة */}
-              <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80 space-y-2.5">
+            {/* الخطوة ٢: الجداول بأزرار صغيرة */}
+            <CompactTableSelector
+              selectedTables={selectedTables}
+              onChange={setSelectedTables}
+              minTable={2}
+              label="الجداول"
+            />
+
+            {/* الخطوة ٣: عدد الأسئلة والوقت بتنظيم مختصر */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-amber-400 flex items-center gap-1">
+                  <span className="text-[11px] font-black text-amber-400 flex items-center gap-1">
                     <Hash className="w-3.5 h-3.5" />
-                    <span>٣. عدد الأسئلة:</span>
+                    <span>عدد الأسئلة:</span>
                   </span>
-                  <span className="text-xs font-mono font-black bg-amber-500/15 text-amber-300 px-2.5 py-0.5 rounded-lg border border-amber-500/30">
-                    {toHindi(questionCount)} سؤالاً
-                  </span>
+                  <div className="flex items-center gap-1 bg-slate-900 px-1 py-0.5 rounded-lg border border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => { sounds.playTap(); setQuestionCount(prev => Math.max(1, prev - 1)); }}
+                      className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <input
+                      type="number"
+                      min="1"
+                      max="200"
+                      value={questionCount}
+                      onChange={e => setQuestionCount(Math.max(1, Math.min(200, Number(e.target.value) || 1)))}
+                      className="w-11 bg-transparent text-center font-mono font-black text-xs text-amber-300 outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => { sounds.playTap(); setQuestionCount(prev => Math.min(200, prev + 1)); }}
+                      className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
 
-                {/* شريط تحكم موحد (ناقص / خانة رقم / زائد) */}
-                <div className="flex items-center gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => { sounds.playTap(); setQuestionCount(prev => Math.max(1, prev - 1)); }}
-                    className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
-                    title="إنقاص سؤال"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </button>
-                  <input
-                    type="number"
-                    min="1"
-                    max="200"
-                    value={questionCount}
-                    onChange={e => setQuestionCount(Math.max(1, Math.min(200, Number(e.target.value) || 1)))}
-                    className="flex-1 bg-transparent text-center font-mono font-black text-base text-white outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => { sounds.playTap(); setQuestionCount(prev => Math.min(200, prev + 1)); }}
-                    className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
-                    title="زيادة سؤال"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* منزلق سلس لاختيار الأعداد الكبيرة بلمسة واحدة */}
-                <input
-                  type="range"
-                  min="5"
-                  max="100"
-                  step="5"
-                  value={Math.min(100, questionCount)}
-                  onChange={e => setQuestionCount(Number(e.target.value))}
-                  className="w-full accent-amber-500 cursor-pointer"
-                />
-
-                {/* اختصارات سريعة */}
                 <div className="grid grid-cols-5 gap-1">
                   {[5, 10, 20, 30, 50].map(cnt => (
                     <button
                       key={cnt}
                       type="button"
                       onClick={() => { sounds.playTap(); setQuestionCount(cnt); }}
-                      className={`py-1 rounded-lg text-[11px] font-black font-mono border transition-all ${
+                      className={`py-1.5 rounded-lg text-[11px] font-black font-mono border cursor-pointer ${
                         questionCount === cnt
                           ? 'bg-amber-500 text-slate-950 border-amber-400'
                           : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
@@ -504,34 +483,33 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
                 </div>
               </div>
 
-              {/* وقت السؤال */}
-              <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80 space-y-2.5">
+              <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-amber-400 flex items-center gap-1">
+                  <span className="text-[11px] font-black text-amber-400 flex items-center gap-1">
                     <Timer className="w-3.5 h-3.5" />
-                    <span>٤. وقت كل سؤال:</span>
+                    <span>الوقت للسؤال:</span>
                   </span>
-                  <span className="text-xs font-mono font-black bg-indigo-500/15 text-indigo-300 px-2.5 py-0.5 rounded-lg border border-indigo-500/30">
-                    {timePerQuestion > 0 ? `${toHindi(timePerQuestion)} ثانية` : 'بدون مؤقت'}
+                  <span className="text-[11px] font-mono font-black text-indigo-300">
+                    {timePerQuestion > 0 ? `${toHindi(timePerQuestion)} ث` : 'مفتوح'}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1.5 pt-1">
+                <div className="grid grid-cols-3 gap-1">
                   {[
-                    { sec: 5, label: '٥ ثوانٍ' },
-                    { sec: 10, label: '١٠ ثوانٍ' },
-                    { sec: 15, label: '١٥ ثانية' },
-                    { sec: 20, label: '٢٠ ثانية' },
-                    { sec: 30, label: '٣٠ ثانية' },
-                    { sec: 0, label: 'وقت مفتوح' }
+                    { sec: 5, label: '٥ث' },
+                    { sec: 10, label: '١٠ث' },
+                    { sec: 15, label: '١٥ث' },
+                    { sec: 20, label: '٢٠ث' },
+                    { sec: 30, label: '٣٠ث' },
+                    { sec: 0, label: 'مفتوح' }
                   ].map(opt => (
                     <button
                       key={opt.sec}
                       type="button"
                       onClick={() => { sounds.playTap(); setTimePerQuestion(opt.sec); }}
-                      className={`py-2.5 rounded-xl text-xs font-black border transition-all ${
+                      className={`py-1 rounded-lg text-[11px] font-black border cursor-pointer ${
                         timePerQuestion === opt.sec
-                          ? 'bg-indigo-600 text-white border-indigo-400 shadow-sm'
+                          ? 'bg-indigo-600 text-white border-indigo-400'
                           : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
                       }`}
                     >
@@ -539,38 +517,34 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
                     </button>
                   ))}
                 </div>
-
-                <p className="text-[11px] text-slate-400 font-medium leading-relaxed pt-1">
-                  تُمنح شهادة التفوق تلقائياً في نهاية التدريب لمن يحقق أكثر من ٩٠٪ في الإجابات الصحيحة.
-                </p>
               </div>
             </div>
 
-            {/* جدولة الاستراحة أثناء التدريب */}
-            <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <label className="text-xs font-black text-amber-400 flex items-center gap-1.5 shrink-0">
-                <Coffee className="w-4 h-4 text-amber-400" />
-                <span>٥. نظام الاستراحة أثناء التدريب:</span>
+            {/* جدولة الاستراحة المختصرة */}
+            <div className="bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800/80 flex items-center justify-between gap-2">
+              <label className="text-[11px] font-black text-amber-400 flex items-center gap-1.5 shrink-0">
+                <Coffee className="w-3.5 h-3.5 text-amber-400" />
+                <span>الاستراحة:</span>
               </label>
               <select
                 value={breakInterval}
                 onChange={e => { sounds.playTap(); setBreakInterval(Number(e.target.value)); }}
-                className="w-full sm:w-auto sm:min-w-[260px] bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-black text-amber-300 outline-none focus:border-amber-400 cursor-pointer"
+                className="flex-1 sm:flex-none sm:min-w-[210px] bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-black text-amber-300 outline-none focus:border-amber-400 cursor-pointer"
               >
-                <option value={10}>تلقائية كل ١٠ أسئلة (مع زر يدوي)</option>
-                <option value={15}>تلقائية كل ١٥ سؤالاً (مع زر يدوي)</option>
-                <option value={20}>تلقائية كل ٢٠ سؤالاً (مع زر يدوي)</option>
-                <option value={0}>يدوية فقط من الزر أثناء التدريب</option>
+                <option value={10}>تلقائية كل ١٠ أسئلة</option>
+                <option value={15}>تلقائية كل ١٥ سؤالاً</option>
+                <option value={20}>تلقائية كل ٢٠ سؤالاً</option>
+                <option value={0}>يدوية فقط</option>
               </select>
             </div>
 
             {/* زر البدء */}
             <button
               onClick={startGame}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black text-base shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] cursor-pointer"
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Play className="w-5 h-5 fill-current" />
-              <span>ابدأ التدريب الفردي الآن ({toHindi(questionCount)} سؤالاً)</span>
+              <Play className="w-4 h-4 fill-current" />
+              <span>ابدأ التدريب الآن ({toHindi(questionCount)} سؤالاً)</span>
             </button>
           </motion.div>
         )}

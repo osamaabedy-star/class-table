@@ -778,23 +778,20 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-3xl bg-slate-900/95 border border-slate-800 p-5 sm:p-6 rounded-3xl shadow-2xl space-y-5"
+            className="w-full max-w-2xl bg-slate-900/95 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-2xl space-y-3.5"
           >
-            <div className="text-center space-y-1.5 pb-3 border-b border-slate-800">
-              <span className="text-xs font-black text-emerald-400 block">
-                المرحلة الرابعة · تحدي الملعب وركلات الحسم
+            <div className="text-center space-y-1 pb-2 border-b border-slate-800">
+              <span className="text-[11px] font-black text-emerald-400 block">
+                المرحلة الرابعة · تحدي الملعب
               </span>
-              <h1 className="text-xl sm:text-2xl font-black text-white font-['El_Messiri',serif]">
-                ⚽ إعداد بطولة ركلات الترجيح
+              <h1 className="text-lg sm:text-xl font-black text-white font-['El_Messiri',serif]">
+                ⚽ إعداد ركلات الترجيح
               </h1>
-              <p className="text-xs text-slate-400 font-bold">
-                أجب بدقة وسرعة لتسديد الكرة داخل الشباك والاحتفال بالهدف!
-              </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800 space-y-2">
-                <span className="text-xs font-black text-amber-400 block">١. عدد المتسابقين:</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
+                <span className="text-[11px] font-black text-amber-400 block">١. عدد المتسابقين:</span>
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
@@ -802,14 +799,14 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                       sounds.playTap();
                       setPlayerMode('dual');
                     }}
-                    className={`py-2.5 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 rounded-lg text-xs font-black border flex items-center justify-center gap-1 cursor-pointer ${
                       playerMode === 'dual'
                         ? 'bg-emerald-500 text-slate-950 border-emerald-400'
                         : 'bg-slate-900 text-slate-400 border-slate-800'
                     }`}
                   >
                     <Users className="w-3.5 h-3.5" />
-                    <span>متسابقان (١ ضد ١)</span>
+                    <span>١ ضد ١</span>
                   </button>
                   <button
                     type="button"
@@ -817,20 +814,20 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                       sounds.playTap();
                       setPlayerMode('solo');
                     }}
-                    className={`py-2.5 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 rounded-lg text-xs font-black border flex items-center justify-center gap-1 cursor-pointer ${
                       playerMode === 'solo'
                         ? 'bg-amber-500 text-slate-950 border-amber-400'
                         : 'bg-slate-900 text-slate-400 border-slate-800'
                     }`}
                   >
                     <User className="w-3.5 h-3.5" />
-                    <span>متسابق واحد (ضد الحارس)</span>
+                    <span>فردي</span>
                   </button>
                 </div>
               </div>
 
-              <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800 space-y-2">
-                <span className="text-xs font-black text-amber-400 block">٢. طريقة التسديد:</span>
+              <div className="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
+                <span className="text-[11px] font-black text-amber-400 block">٢. طريقة التسديد:</span>
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
@@ -838,14 +835,14 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                       sounds.playTap();
                       setInputMode('choices');
                     }}
-                    className={`py-2.5 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 rounded-lg text-xs font-black border flex items-center justify-center gap-1 cursor-pointer ${
                       inputMode === 'choices'
                         ? 'bg-indigo-600 text-white border-indigo-400'
                         : 'bg-slate-900 text-slate-400 border-slate-800'
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>اختيار من متعدد</span>
+                    <span>اختيارات</span>
                   </button>
                   <button
                     type="button"
@@ -853,46 +850,49 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                       sounds.playTap();
                       setInputMode('typing');
                     }}
-                    className={`py-2.5 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-2 rounded-lg text-xs font-black border flex items-center justify-center gap-1 cursor-pointer ${
                       inputMode === 'typing'
                         ? 'bg-cyan-500 text-slate-950 border-cyan-400'
                         : 'bg-slate-900 text-slate-400 border-slate-800'
                     }`}
                   >
                     <Keyboard className="w-3.5 h-3.5" />
-                    <span>كتابة الناتج</span>
+                    <span>كتابة</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className={`grid gap-3 ${playerMode === 'dual' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
-              <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-amber-500/30 space-y-1.5">
-                <label className="text-xs font-black text-amber-400 block">اسم المتسابق الأول (يظهر على قميصه):</label>
+            {/* خانات أسماء صغيرة ومدمجة */}
+            <div className={`grid gap-2 ${playerMode === 'dual' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+              <div className="bg-slate-950/70 px-3 py-1.5 rounded-xl border border-amber-500/30 flex items-center gap-2">
+                <label className="text-[11px] font-black text-amber-400 whitespace-nowrap shrink-0">
+                  {playerMode === 'dual' ? 'الأول:' : 'الاسم:'}
+                </label>
                 <input
                   type="text"
                   value={p1Name}
                   onChange={e => setP1Name(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none focus:border-amber-400"
+                  className="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-amber-400"
                 />
               </div>
               {playerMode === 'dual' && (
-                <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-cyan-500/30 space-y-1.5">
-                  <label className="text-xs font-black text-cyan-400 block">اسم المتسابق الثاني (يظهر على قميصه):</label>
+                <div className="bg-slate-950/70 px-3 py-1.5 rounded-xl border border-cyan-500/30 flex items-center gap-2">
+                  <label className="text-[11px] font-black text-cyan-400 whitespace-nowrap shrink-0">الثاني:</label>
                   <input
                     type="text"
                     value={p2Name}
                     onChange={e => setP2Name(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none focus:border-cyan-400"
+                    className="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-cyan-400"
                   />
                 </div>
               )}
             </div>
 
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800 text-xs">
-                <span className="font-black text-amber-400">نوع المسائل:</span>
-                <div className="flex gap-1.5">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
+                <span className="text-[11px] font-black text-amber-400">نوع المسائل:</span>
+                <div className="flex gap-1">
                   {[
                     { id: 'multi', label: 'الضرب ×' },
                     { id: 'divi', label: 'القسمة ÷' },
@@ -922,11 +922,11 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
               />
             </div>
 
-            <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-black text-amber-400">
-                عدد الركلات لكل متسابق ({toHindi(shotsPerPlayer)}):
+            <div className="bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-black text-amber-400">
+                عدد الركلات ({toHindi(shotsPerPlayer)}):
               </span>
-              <div className="flex gap-1.5">
+              <div className="flex gap-1">
                 {[5, 6, 8, 10].map(cnt => (
                   <button
                     key={cnt}
@@ -935,7 +935,7 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                       sounds.playTap();
                       setShotsPerPlayer(cnt);
                     }}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-black font-mono border cursor-pointer ${
+                    className={`px-3 py-1 rounded-lg text-xs font-black font-mono border cursor-pointer ${
                       shotsPerPlayer === cnt
                         ? 'bg-emerald-500 text-slate-950 border-emerald-400'
                         : 'bg-slate-900 text-slate-400 border-slate-800'
@@ -950,9 +950,9 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
             <button
               type="button"
               onClick={() => startGame(false)}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-emerald-400 to-lime-400 hover:from-emerald-400 hover:to-lime-300 text-slate-950 font-black text-base shadow-xl flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-emerald-400 to-lime-400 hover:from-emerald-400 hover:to-lime-300 text-slate-950 font-black text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Play className="w-5 h-5 fill-current" />
+              <Play className="w-4 h-4 fill-current" />
               <span>ابدأ ركلات الترجيح ⚽</span>
             </button>
           </motion.div>

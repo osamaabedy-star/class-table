@@ -465,38 +465,35 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-3xl bg-slate-900/95 border border-slate-800 p-5 sm:p-6 rounded-3xl shadow-2xl space-y-5"
+            className="w-full max-w-2xl bg-slate-900/95 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-2xl space-y-3.5"
           >
-            <div className="text-center space-y-1.5 pb-3 border-b border-slate-800">
-              <span className="text-xs font-black text-cyan-400 block">
-                المرحلة الثانية · تحدي التصويب والتركيز
+            <div className="text-center space-y-1 pb-2 border-b border-slate-800">
+              <span className="text-[11px] font-black text-cyan-400 block">
+                المرحلة الثانية · تحدي التصويب
               </span>
-              <h1 className="text-xl sm:text-2xl font-black text-white font-['El_Messiri',serif]">
+              <h1 className="text-lg sm:text-xl font-black text-white font-['El_Messiri',serif]">
                 🦆 إعداد لعبة صياد البط
               </h1>
-              <p className="text-xs text-slate-400 font-bold">
-                صوّب واضغط على البطة التي تحمل الناتج الصحيح للمسألة الظاهرة!
-              </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800 space-y-2">
-                <label className="text-xs font-black text-amber-400 block">١. اسم الصياد:</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch">
+              <div className="bg-slate-950/70 px-3 py-2 rounded-xl border border-slate-800 flex items-center gap-2">
+                <label className="text-[11px] font-black text-amber-400 whitespace-nowrap shrink-0">الاسم:</label>
                 <input
                   type="text"
                   value={studentName}
                   onChange={e => setStudentName(e.target.value)}
-                  placeholder="اكتب اسم الطالب..."
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none focus:border-cyan-400"
+                  placeholder="الاسم..."
+                  className="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-cyan-400"
                 />
               </div>
 
-              <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800 space-y-2">
-                <span className="text-xs font-black text-amber-400 block">٢. نوع المسائل:</span>
-                <div className="grid grid-cols-3 gap-1.5">
+              <div className="bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black text-amber-400 shrink-0">النوع:</span>
+                <div className="grid grid-cols-3 gap-1 flex-1">
                   {[
-                    { id: 'multi', label: 'الضرب ×' },
-                    { id: 'divi', label: 'القسمة ÷' },
+                    { id: 'multi', label: 'ضرب ×' },
+                    { id: 'divi', label: 'قسمة ÷' },
                     { id: 'mixed', label: 'مختلط' }
                   ].map(m => (
                     <button
@@ -506,7 +503,7 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
                         sounds.playTap();
                         setOpMode(m.id as OpMode);
                       }}
-                      className={`py-2 rounded-xl text-xs font-black border cursor-pointer ${
+                      className={`py-1.5 rounded-lg text-[11px] font-black border cursor-pointer ${
                         opMode === m.id
                           ? 'bg-cyan-500 text-slate-950 border-cyan-400'
                           : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
@@ -524,15 +521,15 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
               selectedTables={selectedTables}
               onChange={setSelectedTables}
               minTable={1}
-              label="٣. الجداول"
+              label="الجداول"
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800 space-y-2">
-                <span className="text-xs font-black text-amber-400 block">
-                  ٤. عدد الأسئلة ({toHindi(questionCount)}):
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
+                <span className="text-[11px] font-black text-amber-400 block">
+                  عدد الأسئلة ({toHindi(questionCount)}):
                 </span>
-                <div className="grid grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-4 gap-1">
                   {[8, 12, 16, 20].map(c => (
                     <button
                       key={c}
@@ -541,7 +538,7 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
                         sounds.playTap();
                         setQuestionCount(c);
                       }}
-                      className={`py-2 rounded-xl text-xs font-black font-mono border cursor-pointer ${
+                      className={`py-1.5 rounded-lg text-xs font-black font-mono border cursor-pointer ${
                         questionCount === c
                           ? 'bg-amber-500 text-slate-950 border-amber-400'
                           : 'bg-slate-900 text-slate-400 border-slate-800'
@@ -553,9 +550,9 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
                 </div>
               </div>
 
-              <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800 space-y-2">
-                <span className="text-xs font-black text-amber-400 block">٥. سرعة البطات:</span>
-                <div className="grid grid-cols-3 gap-1.5">
+              <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
+                <span className="text-[11px] font-black text-amber-400 block">سرعة البطات:</span>
+                <div className="grid grid-cols-3 gap-1">
                   {[
                     { id: 'calm', label: 'هادئة' },
                     { id: 'medium', label: 'متوسطة' },
@@ -568,7 +565,7 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
                         sounds.playTap();
                         setDuckSpeed(sp.id as DuckSpeed);
                       }}
-                      className={`py-2 rounded-xl text-xs font-black border cursor-pointer ${
+                      className={`py-1.5 rounded-lg text-xs font-black border cursor-pointer ${
                         duckSpeed === sp.id
                           ? 'bg-indigo-600 text-white border-indigo-400'
                           : 'bg-slate-900 text-slate-400 border-slate-800'
@@ -584,9 +581,9 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
             <button
               type="button"
               onClick={startGame}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-400 to-cyan-400 hover:from-cyan-400 hover:to-sky-300 text-slate-950 font-black text-base shadow-xl flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-400 to-cyan-400 hover:from-cyan-400 hover:to-sky-300 text-slate-950 font-black text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Play className="w-5 h-5 fill-current" />
+              <Play className="w-4 h-4 fill-current" />
               <span>ابدأ صيد البط 🦆</span>
             </button>
           </motion.div>

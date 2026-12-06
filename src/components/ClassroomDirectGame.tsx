@@ -1147,60 +1147,38 @@ export const ClassroomDirectGame: React.FC<ClassroomDirectGameProps> = ({
                   </div>
                 </div>
 
-                {/* البطاقة ٣: معايير الاختبار (عدد الأسئلة، الوقت، النظام، الاستراحة) */}
-                <div className="bg-slate-900/90 border border-slate-800/90 rounded-2xl p-3.5 sm:p-4 shadow-lg space-y-3">
-                  <div className="pb-2 border-b border-slate-800/70">
-                    <span className="text-xs font-black text-amber-400">
-                      ٣. إعدادات الأسئلة والزمن ونظام المسابقة
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {/* عدد الأسئلة لكل طالب (منزلق + خانة حرة + ٤ اختصارات نظيفة) */}
-                    <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 space-y-2">
-                      <div className="flex justify-between items-center text-xs font-black">
-                        <span className="text-slate-300">عدد الأسئلة لكل طالب:</span>
-                        <span className="text-amber-400 font-mono text-sm bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/30">
-                          {toHindi(roundsPerStudent)} أسئلة
-                        </span>
+                {/* البطاقة ٣: معايير الاختبار (مختصرة ونظيفة) */}
+                <div className="bg-slate-900/90 border border-slate-800/90 rounded-2xl p-3 sm:p-3.5 shadow-lg space-y-2.5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {/* عدد الأسئلة لكل طالب */}
+                    <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 space-y-2">
+                      <div className="flex justify-between items-center text-[11px] font-black">
+                        <span className="text-amber-400">٣. الأسئلة لكل طالب:</span>
+                        <div className="flex items-center gap-1 bg-slate-900 px-1 py-0.5 rounded-lg border border-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => { sounds.playTap(); setRoundsPerStudent(Math.max(1, roundsPerStudent - 1)); }}
+                            className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          >
+                            <Minus className="w-3 h-3" />
+                          </button>
+                          <input
+                            type="number"
+                            min="1"
+                            max="200"
+                            value={roundsPerStudent}
+                            onChange={e => setRoundsPerStudent(Math.max(1, Math.min(200, Number(e.target.value) || 1)))}
+                            className="w-10 bg-transparent text-center font-mono font-black text-xs text-amber-300 outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => { sounds.playTap(); setRoundsPerStudent(Math.min(200, roundsPerStudent + 1)); }}
+                            className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
+                        </div>
                       </div>
-
-                      <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
-                        <button
-                          type="button"
-                          onClick={() => { sounds.playTap(); setRoundsPerStudent(Math.max(1, roundsPerStudent - 1)); }}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
-                          title="إنقاص سؤال"
-                        >
-                          <Minus className="w-3.5 h-3.5" />
-                        </button>
-                        <input
-                          type="number"
-                          min="1"
-                          max="200"
-                          value={roundsPerStudent}
-                          onChange={e => setRoundsPerStudent(Math.max(1, Math.min(200, Number(e.target.value) || 1)))}
-                          className="flex-1 bg-transparent text-center font-mono font-black text-base text-amber-300 outline-none"
-                          title="اكتب أي عدد حتى ٢٠٠ سؤال"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => { sounds.playTap(); setRoundsPerStudent(Math.min(200, roundsPerStudent + 1)); }}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
-                          title="زيادة سؤال"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      <input
-                        type="range"
-                        min="1"
-                        max="100"
-                        value={Math.min(100, roundsPerStudent)}
-                        onChange={e => setRoundsPerStudent(Number(e.target.value))}
-                        className="w-full accent-amber-500 cursor-pointer"
-                      />
 
                       <div className="grid grid-cols-4 gap-1">
                         {[5, 10, 25, 50].map(cnt => (
@@ -1208,7 +1186,7 @@ export const ClassroomDirectGame: React.FC<ClassroomDirectGameProps> = ({
                             key={cnt}
                             type="button"
                             onClick={() => { sounds.playTap(); setRoundsPerStudent(cnt); }}
-                            className={`py-1 rounded-lg text-[11px] font-black font-mono border transition-all ${
+                            className={`py-1.5 rounded-lg text-[11px] font-black font-mono border transition-all ${
                               roundsPerStudent === cnt
                                 ? 'bg-amber-500 text-slate-950 border-amber-400'
                                 : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
@@ -1220,51 +1198,35 @@ export const ClassroomDirectGame: React.FC<ClassroomDirectGameProps> = ({
                       </div>
                     </div>
 
-                    {/* وقت الإجابة لكل سؤال (منزلق + خانة حرة + ٤ اختصارات نظيفة) */}
-                    <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 space-y-2">
-                      <div className="flex justify-between items-center text-xs font-black">
-                        <span className="text-slate-300">وقت السؤال (بالثواني):</span>
-                        <span className="text-amber-400 font-mono text-sm bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/30">
-                          {toHindi(timeLimit)} ثانية
-                        </span>
+                    {/* وقت الإجابة لكل سؤال */}
+                    <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 space-y-2">
+                      <div className="flex justify-between items-center text-[11px] font-black">
+                        <span className="text-amber-400">٤. وقت السؤال (ث):</span>
+                        <div className="flex items-center gap-1 bg-slate-900 px-1 py-0.5 rounded-lg border border-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => { sounds.playTap(); setTimeLimit(Math.max(2, timeLimit - 1)); }}
+                            className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          >
+                            <Minus className="w-3 h-3" />
+                          </button>
+                          <input
+                            type="number"
+                            min="2"
+                            max="300"
+                            value={timeLimit}
+                            onChange={e => setTimeLimit(Math.max(2, Math.min(300, Number(e.target.value) || 2)))}
+                            className="w-10 bg-transparent text-center font-mono font-black text-xs text-indigo-300 outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => { sounds.playTap(); setTimeLimit(Math.min(300, timeLimit + 1)); }}
+                            className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
+                        </div>
                       </div>
-
-                      <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
-                        <button
-                          type="button"
-                          onClick={() => { sounds.playTap(); setTimeLimit(Math.max(2, timeLimit - 1)); }}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
-                          title="إنقاص ثانية"
-                        >
-                          <Minus className="w-3.5 h-3.5" />
-                        </button>
-                        <input
-                          type="number"
-                          min="2"
-                          max="300"
-                          value={timeLimit}
-                          onChange={e => setTimeLimit(Math.max(2, Math.min(300, Number(e.target.value) || 2)))}
-                          className="flex-1 bg-transparent text-center font-mono font-black text-base text-amber-300 outline-none"
-                          title="اكتب الوقت بالثواني"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => { sounds.playTap(); setTimeLimit(Math.min(300, timeLimit + 1)); }}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
-                          title="زيادة ثانية"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      <input
-                        type="range"
-                        min="3"
-                        max="60"
-                        value={Math.min(60, timeLimit)}
-                        onChange={e => setTimeLimit(Number(e.target.value))}
-                        className="w-full accent-indigo-500 cursor-pointer"
-                      />
 
                       <div className="grid grid-cols-4 gap-1">
                         {[5, 10, 15, 30].map(sec => (
@@ -1272,7 +1234,7 @@ export const ClassroomDirectGame: React.FC<ClassroomDirectGameProps> = ({
                             key={sec}
                             type="button"
                             onClick={() => { sounds.playTap(); setTimeLimit(sec); }}
-                            className={`py-1 rounded-lg text-[11px] font-black font-mono border transition-all ${
+                            className={`py-1.5 rounded-lg text-[11px] font-black font-mono border transition-all ${
                               timeLimit === sec
                                 ? 'bg-indigo-600 text-white border-indigo-400'
                                 : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
@@ -1285,27 +1247,27 @@ export const ClassroomDirectGame: React.FC<ClassroomDirectGameProps> = ({
                     </div>
 
                     {/* نظام المنافسة */}
-                    <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 space-y-1.5">
-                      <span className="text-[11px] font-black text-slate-300 block">نظام التنافس:</span>
-                      <div className="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                    <div className="bg-slate-950/60 px-2.5 py-2 rounded-xl border border-slate-800/80 flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-black text-slate-300 shrink-0">النظام:</span>
+                      <div className="grid grid-cols-2 gap-1 flex-1">
                         <button
                           type="button"
                           onClick={() => { sounds.playTap(); setCompetitionType('points'); }}
-                          className={`py-1.5 rounded-lg text-xs font-black transition-all ${
+                          className={`py-1.5 rounded-lg text-[11px] font-black transition-all ${
                             competitionType === 'points'
-                              ? 'bg-amber-500 text-slate-950 shadow-xs'
-                              : 'text-slate-400 hover:text-white'
+                              ? 'bg-amber-500 text-slate-950'
+                              : 'bg-slate-900 text-slate-400 hover:text-white'
                           }`}
                         >
-                          نقاط وجولات 🏆
+                          نقاط 🏆
                         </button>
                         <button
                           type="button"
                           onClick={() => { sounds.playTap(); setCompetitionType('sudden_death'); }}
-                          className={`py-1.5 rounded-lg text-xs font-black transition-all ${
+                          className={`py-1.5 rounded-lg text-[11px] font-black transition-all ${
                             competitionType === 'sudden_death'
-                              ? 'bg-rose-600 text-white shadow-xs'
-                              : 'text-slate-400 hover:text-white'
+                              ? 'bg-rose-600 text-white'
+                              : 'bg-slate-900 text-slate-400 hover:text-white'
                           }`}
                         >
                           خروج مغلوب ⚔️
@@ -1313,21 +1275,21 @@ export const ClassroomDirectGame: React.FC<ClassroomDirectGameProps> = ({
                       </div>
                     </div>
 
-                    {/* جدولة الاستراحة بقائمة أنيقة ومريحة */}
-                    <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 space-y-1.5">
-                      <label className="text-[11px] font-black text-slate-300 flex items-center gap-1">
+                    {/* جدولة الاستراحة */}
+                    <div className="bg-slate-950/60 px-2.5 py-2 rounded-xl border border-slate-800/80 flex items-center justify-between gap-2">
+                      <label className="text-[11px] font-black text-slate-300 flex items-center gap-1 shrink-0">
                         <Coffee className="w-3.5 h-3.5 text-amber-400" />
-                        <span>نظام الاستراحة أثناء المسابقة:</span>
+                        <span>الاستراحة:</span>
                       </label>
                       <select
                         value={breakInterval}
                         onChange={e => { sounds.playTap(); setBreakInterval(Number(e.target.value)); }}
-                        className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-black text-amber-300 outline-none focus:border-amber-400 cursor-pointer"
+                        className="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs font-black text-amber-300 outline-none focus:border-amber-400 cursor-pointer"
                       >
-                        <option value={10}>تلقائية كل ١٠ أسئلة (مع زر يدوي)</option>
-                        <option value={15}>تلقائية كل ١٥ سؤالاً (مع زر يدوي)</option>
-                        <option value={20}>تلقائية كل ٢٠ سؤالاً (مع زر يدوي)</option>
-                        <option value={0}>يدوية فقط من الزر العلوي</option>
+                        <option value={10}>كل ١٠ أسئلة</option>
+                        <option value={15}>كل ١٥ سؤالاً</option>
+                        <option value={20}>كل ٢٠ سؤالاً</option>
+                        <option value={0}>يدوية فقط</option>
                       </select>
                     </div>
                   </div>

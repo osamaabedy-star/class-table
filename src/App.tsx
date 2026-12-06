@@ -162,14 +162,14 @@ const CreateRoomView: React.FC<CreateRoomViewProps> = ({ initialType, onBack, on
         </div>
 
         <div className="space-y-3">
-          {/* Room Title */}
-          <div>
-            <label className="block text-[11px] font-bold text-slate-300 mb-1">اسم المسابقة / الغرفة:</label>
+          {/* Room Title (compact inline) */}
+          <div className="bg-slate-800/50 px-3 py-1.5 rounded-xl border border-slate-700/70 flex items-center gap-2">
+            <label className="text-[11px] font-bold text-slate-300 whitespace-nowrap shrink-0">اسم الغرفة:</label>
             <input
               type="text"
               value={title}
               onChange={e => setTitle(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-indigo-500"
+              className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-indigo-500"
             />
           </div>
 

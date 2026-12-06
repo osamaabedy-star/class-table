@@ -1407,41 +1407,36 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full bg-slate-900/95 border border-slate-800 p-5 sm:p-6 rounded-3xl shadow-2xl space-y-5"
+            className="w-full max-w-2xl mx-auto bg-slate-900/95 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-2xl space-y-3"
           >
-            <div className="text-center space-y-1.5 pb-3 border-b border-slate-800/80">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-black">
-                <Flag className="w-3.5 h-3.5" />
-                <span>تحدي السرعة والوقود حتى خط النهاية</span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-black text-white font-['El_Messiri',serif]">
-                إعداد سباق أبطال جدول الضرب
+            <div className="text-center space-y-1 pb-2 border-b border-slate-800/80">
+              <span className="text-[11px] font-black text-amber-400 block">
+                المرحلة الأولى · سباق السرعة والوقود
+              </span>
+              <h1 className="text-lg sm:text-xl font-black text-white font-['El_Messiri',serif]">
+                🏎️ إعداد سباق أبطال السيارات
               </h1>
-              <p className="text-xs text-slate-400 font-bold">
-                كل إجابة صحيحة أسرع تمنح سيارتك وقوداً واندفاعاً فورياً لتسبق خصمك وتعبر خط النهاية!
-              </p>
             </div>
 
-            {/* صف الأنماط الرئيسية الثلاثة: (فردي/زوجي • نظام الوقت/الأسئلة • اختيار/كتابة) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {/* نمط المسابقة: فردية أم زوجية */}
-              <div className="bg-slate-950/65 p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
-                <span className="text-xs font-black text-amber-400 block">١. نمط المشاركة:</span>
-                <div className="grid grid-cols-2 gap-1.5">
+            {/* صف الأنماط المختصرة */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="bg-slate-950/65 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
+                <span className="text-[11px] font-black text-amber-400 block">١. المتسابقون:</span>
+                <div className="grid grid-cols-2 gap-1">
                   <button
                     type="button"
                     onClick={() => {
                       sounds.playTap();
                       setPlayerMode('dual');
                     }}
-                    className={`py-2.5 px-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                    className={`py-2 px-1.5 rounded-lg text-[11px] font-black border flex items-center justify-center gap-1 cursor-pointer ${
                       playerMode === 'dual'
-                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
-                        : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
+                        ? 'bg-amber-500 text-slate-950 border-amber-400'
+                        : 'bg-slate-900 text-slate-300 border-slate-800'
                     }`}
                   >
-                    <Users className="w-3.5 h-3.5" />
-                    <span>زوجية (١ ضد ١)</span>
+                    <Users className="w-3 h-3" />
+                    <span>١ ضد ١</span>
                   </button>
                   <button
                     type="button"
@@ -1449,14 +1444,14 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                       sounds.playTap();
                       setPlayerMode('solo');
                     }}
-                    className={`py-2.5 px-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                    className={`py-2 px-1.5 rounded-lg text-[11px] font-black border flex items-center justify-center gap-1 cursor-pointer ${
                       playerMode === 'solo'
-                        ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm'
-                        : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
+                        ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                        : 'bg-slate-900 text-slate-300 border-slate-800'
                     }`}
                   >
-                    <User className="w-3.5 h-3.5" />
-                    <span>فردية (طالب ١)</span>
+                    <User className="w-3 h-3" />
+                    <span>فردي</span>
                   </button>
                 </div>
                 {playerMode === 'solo' && (
@@ -1466,36 +1461,35 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                       sounds.playTap();
                       setSoloWithBot(prev => !prev);
                     }}
-                    className={`w-full py-1.5 px-2.5 rounded-xl text-[11px] font-black border flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                    className={`w-full py-1 px-2 rounded-lg text-[10px] font-black border flex items-center justify-center gap-1 cursor-pointer ${
                       soloWithBot
                         ? 'bg-indigo-600/30 border-indigo-400/60 text-indigo-200'
                         : 'bg-slate-900 border-slate-800 text-slate-400'
                     }`}
                   >
-                    <Bot className="w-3.5 h-3.5" />
-                    <span>{soloWithBot ? 'مع منافس آلي على المضمار 🤖' : 'سيارة واحدة (تحدي شخصي) 🏎️'}</span>
+                    <Bot className="w-3 h-3" />
+                    <span>{soloWithBot ? 'مع منافس آلي 🤖' : 'تحدي شخصي 🏎️'}</span>
                   </button>
                 )}
               </div>
 
-              {/* نظام السباق: عدد الأسئلة أم الوقت */}
-              <div className="bg-slate-950/65 p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
-                <span className="text-xs font-black text-amber-400 block">٢. نظام السباق:</span>
-                <div className="grid grid-cols-2 gap-1.5">
+              <div className="bg-slate-950/65 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
+                <span className="text-[11px] font-black text-amber-400 block">٢. نظام السباق:</span>
+                <div className="grid grid-cols-2 gap-1">
                   <button
                     type="button"
                     onClick={() => {
                       sounds.playTap();
                       setRaceEndMode('questions');
                     }}
-                    className={`py-2.5 px-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                    className={`py-2 px-1.5 rounded-lg text-[11px] font-black border flex items-center justify-center gap-1 cursor-pointer ${
                       raceEndMode === 'questions'
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm'
-                        : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
+                        ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                        : 'bg-slate-900 text-slate-300 border-slate-800'
                     }`}
                   >
-                    <Hash className="w-3.5 h-3.5" />
-                    <span>عدد الأسئلة</span>
+                    <Hash className="w-3 h-3" />
+                    <span>الأسئلة</span>
                   </button>
                   <button
                     type="button"
@@ -1503,41 +1497,35 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                       sounds.playTap();
                       setRaceEndMode('timer');
                     }}
-                    className={`py-2.5 px-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                    className={`py-2 px-1.5 rounded-lg text-[11px] font-black border flex items-center justify-center gap-1 cursor-pointer ${
                       raceEndMode === 'timer'
-                        ? 'bg-indigo-500 text-white border-indigo-400 shadow-sm'
-                        : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
+                        ? 'bg-indigo-500 text-white border-indigo-400'
+                        : 'bg-slate-900 text-slate-300 border-slate-800'
                     }`}
                   >
-                    <Timer className="w-3.5 h-3.5" />
-                    <span>نظام الوقت</span>
+                    <Timer className="w-3 h-3" />
+                    <span>الوقت</span>
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-400 font-medium leading-snug">
-                  {raceEndMode === 'questions'
-                    ? 'الأسرع في إكمال الهدف يعبر خط النهاية أولاً ويفوز!'
-                    : 'سباق مع مؤقت تنازلي — الأسرع والأدق يصل للخط أولاً.'}
-                </p>
               </div>
 
-              {/* طريقة الإجابة: اختيار من متعدد أم كتابة */}
-              <div className="bg-slate-950/65 p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
-                <span className="text-xs font-black text-amber-400 block">٣. طريقة الإجابة:</span>
-                <div className="grid grid-cols-2 gap-1.5">
+              <div className="bg-slate-950/65 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
+                <span className="text-[11px] font-black text-amber-400 block">٣. الإجابة:</span>
+                <div className="grid grid-cols-2 gap-1">
                   <button
                     type="button"
                     onClick={() => {
                       sounds.playTap();
                       setAnswerInputMode('choices');
                     }}
-                    className={`py-2.5 px-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                    className={`py-2 px-1.5 rounded-lg text-[11px] font-black border flex items-center justify-center gap-1 cursor-pointer ${
                       answerInputMode === 'choices'
-                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
-                        : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
+                        ? 'bg-amber-500 text-slate-950 border-amber-400'
+                        : 'bg-slate-900 text-slate-300 border-slate-800'
                     }`}
                   >
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>اختيار من متعدد</span>
+                    <LayoutGrid className="w-3 h-3" />
+                    <span>اختيارات</span>
                   </button>
                   <button
                     type="button"
@@ -1545,52 +1533,45 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                       sounds.playTap();
                       setAnswerInputMode('typing');
                     }}
-                    className={`py-2.5 px-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                    className={`py-2 px-1.5 rounded-lg text-[11px] font-black border flex items-center justify-center gap-1 cursor-pointer ${
                       answerInputMode === 'typing'
-                        ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm'
-                        : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white'
+                        ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                        : 'bg-slate-900 text-slate-300 border-slate-800'
                     }`}
                   >
-                    <Keyboard className="w-3.5 h-3.5" />
-                    <span>نظام الكتابة</span>
+                    <Keyboard className="w-3 h-3" />
+                    <span>كتابة</span>
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-400 font-medium leading-snug">
-                  {answerInputMode === 'choices'
-                    ? '٤ خيارات كبيرة سريعة اللمس ومثالية للسبورة والجوال.'
-                    : 'كتابة الناتج مباشرة عبر لوحة الأرقام أو المفاتيح.'}
-                </p>
               </div>
             </div>
 
-            {/* أسماء المتسابقين */}
-            <div className={`grid gap-3 ${playerMode === 'dual' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
-              <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-amber-500/30 space-y-2">
-                <label className="text-xs font-black text-amber-400 block">
-                  {playerMode === 'dual'
-                    ? '٤. اسم الطالب الأول (السيارة الذهبية - اليمين):'
-                    : '٤. اسم المتسابق (السيارة الذهبية):'}
+            {/* خانات أسماء صغيرة ومدمجة */}
+            <div className={`grid gap-2 ${playerMode === 'dual' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+              <div className="bg-slate-950/70 px-3 py-1.5 rounded-xl border border-amber-500/30 flex items-center gap-2">
+                <label className="text-[11px] font-black text-amber-400 whitespace-nowrap shrink-0">
+                  {playerMode === 'dual' ? 'الأول (يمين):' : 'الاسم:'}
                 </label>
                 <input
                   type="text"
                   value={p1Name}
                   onChange={e => setP1Name(e.target.value)}
-                  placeholder="اكتب اسم الطالب..."
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white outline-none focus:border-amber-400"
+                  placeholder="الاسم..."
+                  className="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-amber-400"
                 />
               </div>
 
               {playerMode === 'dual' && (
-                <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-cyan-500/30 space-y-2">
-                  <label className="text-xs font-black text-cyan-400 block">
-                    ٥. اسم الطالب الثاني (السيارة السماوية - اليسار):
+                <div className="bg-slate-950/70 px-3 py-1.5 rounded-xl border border-cyan-500/30 flex items-center gap-2">
+                  <label className="text-[11px] font-black text-cyan-400 whitespace-nowrap shrink-0">
+                    الثاني (يسار):
                   </label>
                   <input
                     type="text"
                     value={p2Name}
                     onChange={e => setP2Name(e.target.value)}
-                    placeholder="اكتب اسم المتسابق الثاني..."
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white outline-none focus:border-cyan-400"
+                    placeholder="الاسم..."
+                    className="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-cyan-400"
                   />
                 </div>
               )}
@@ -1601,23 +1582,25 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
               selectedTables={selectedTables}
               onChange={setSelectedTables}
               minTable={1}
-              label="اختيار الجداول"
+              label="الجداول"
             />
 
-            {/* ضبط القيمة (عدد الأسئلة أو الثواني) ومستوى الصعوبة */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {/* ضبط الهدف ومستوى الصعوبة بشكل مختصر */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {raceEndMode === 'questions' ? (
-                <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-emerald-500/30 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-black">
-                    <span className="text-emerald-400 flex items-center gap-1">
-                      <Hash className="w-3.5 h-3.5" />
-                      <span>هدف الأسئلة للوصول إلى خط النهاية:</span>
-                    </span>
-                    <span className="font-mono text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/30">
-                      {toHindi(questionCount)} سؤالاً
-                    </span>
+                <div className="bg-slate-950/60 p-2.5 rounded-xl border border-emerald-500/30 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-black">
+                    <span className="text-emerald-400">عدد الأسئلة ({toHindi(questionCount)}):</span>
+                    <input
+                      type="number"
+                      min="5"
+                      max="100"
+                      value={questionCount}
+                      onChange={e => setQuestionCount(Math.max(5, Math.min(100, Number(e.target.value) || 5)))}
+                      className="w-14 bg-slate-900 border border-slate-700 rounded-md px-1.5 py-0.5 text-center font-mono text-xs text-emerald-300 outline-none"
+                    />
                   </div>
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div className="grid grid-cols-4 gap-1">
                     {[8, 12, 15, 25].map(cnt => (
                       <button
                         key={cnt}
@@ -1626,7 +1609,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                           sounds.playTap();
                           setQuestionCount(cnt);
                         }}
-                        className={`py-2 rounded-xl text-xs font-black font-mono border cursor-pointer ${
+                        className={`py-1.5 rounded-lg text-xs font-black font-mono border cursor-pointer ${
                           questionCount === cnt
                             ? 'bg-emerald-500 text-slate-950 border-emerald-400'
                             : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
@@ -1636,27 +1619,21 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                       </button>
                     ))}
                   </div>
-                  <input
-                    type="number"
-                    min="5"
-                    max="100"
-                    value={questionCount}
-                    onChange={e => setQuestionCount(Math.max(5, Math.min(100, Number(e.target.value) || 5)))}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-center font-mono font-black text-sm text-white outline-none focus:border-emerald-400"
-                  />
                 </div>
               ) : (
-                <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-cyan-500/30 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-black">
-                    <span className="text-cyan-400 flex items-center gap-1">
-                      <Timer className="w-3.5 h-3.5" />
-                      <span>مدة السباق بالثواني:</span>
-                    </span>
-                    <span className="font-mono text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-lg border border-cyan-500/30">
-                      {toHindi(raceDuration)} ثانية
-                    </span>
+                <div className="bg-slate-950/60 p-2.5 rounded-xl border border-cyan-500/30 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-black">
+                    <span className="text-cyan-400">المدة بالثواني ({toHindi(raceDuration)}ث):</span>
+                    <input
+                      type="number"
+                      min="20"
+                      max="300"
+                      value={raceDuration}
+                      onChange={e => setRaceDuration(Math.max(20, Math.min(300, Number(e.target.value) || 20)))}
+                      className="w-14 bg-slate-900 border border-slate-700 rounded-md px-1.5 py-0.5 text-center font-mono text-xs text-cyan-300 outline-none"
+                    />
                   </div>
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div className="grid grid-cols-4 gap-1">
                     {[45, 60, 90, 120].map(sec => (
                       <button
                         key={sec}
@@ -1665,7 +1642,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                           sounds.playTap();
                           setRaceDuration(sec);
                         }}
-                        className={`py-2 rounded-xl text-xs font-black font-mono border cursor-pointer ${
+                        className={`py-1.5 rounded-lg text-xs font-black font-mono border cursor-pointer ${
                           raceDuration === sec
                             ? 'bg-cyan-500 text-slate-950 border-cyan-400'
                             : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
@@ -1675,25 +1652,16 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                       </button>
                     ))}
                   </div>
-                  <input
-                    type="number"
-                    min="20"
-                    max="300"
-                    value={raceDuration}
-                    onChange={e => setRaceDuration(Math.max(20, Math.min(300, Number(e.target.value) || 20)))}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-center font-mono font-black text-sm text-white outline-none focus:border-cyan-400"
-                  />
                 </div>
               )}
 
-              {/* مستوى الصعوبة */}
-              <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80 space-y-2.5">
-                <span className="text-xs font-black text-amber-400 block">مستوى الصعوبة:</span>
-                <div className="grid grid-cols-3 gap-1.5">
+              <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 space-y-1.5">
+                <span className="text-[11px] font-black text-amber-400 block">الصعوبة:</span>
+                <div className="grid grid-cols-3 gap-1">
                   {[
-                    { id: 'easy', label: 'سهل', hint: '١-٦' },
-                    { id: 'medium', label: 'متوسط', hint: '١-١٠' },
-                    { id: 'hard', label: 'صعب', hint: '١-١٢' }
+                    { id: 'easy', label: 'سهل (١–٦)' },
+                    { id: 'medium', label: 'متوسط (١–١٠)' },
+                    { id: 'hard', label: 'صعب (١–١٢)' }
                   ].map(lvl => (
                     <button
                       key={lvl.id}
@@ -1702,30 +1670,26 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                         sounds.playTap();
                         setDifficulty(lvl.id as Difficulty);
                       }}
-                      className={`py-2.5 px-1 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                      className={`py-1.5 px-1 rounded-lg text-[11px] font-black border transition-all cursor-pointer ${
                         difficulty === lvl.id
-                          ? 'bg-indigo-600 text-white border-indigo-400 shadow-sm'
+                          ? 'bg-indigo-600 text-white border-indigo-400'
                           : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
                       }`}
                     >
-                      <span className="block">{lvl.label}</span>
-                      <span className="text-[10px] opacity-80 font-mono">({lvl.hint})</span>
+                      {lvl.label}
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] text-slate-400 font-medium">
-                  يحدد نطاق عوامل الضرب وسرعة استهلاك الوقود وسرعة المنافس الآلي.
-                </p>
               </div>
             </div>
 
             <button
               type="button"
               onClick={startRace}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black text-base shadow-xl shadow-amber-500/25 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] cursor-pointer"
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Play className="w-5 h-5 fill-current" />
-              <span>ابدأ سباق أبطال جدول الضرب 🏁</span>
+              <Play className="w-4 h-4 fill-current" />
+              <span>ابدأ السباق الآن 🏁</span>
             </button>
           </motion.div>
         )}
