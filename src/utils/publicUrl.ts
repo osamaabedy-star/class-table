@@ -43,17 +43,21 @@ export function getVercelRoomUrl(roomId: string): string {
 export function getPublicUrl(path: string = ''): string {
   if (typeof window === 'undefined') return path;
 
-  // 1. If currently running on Vercel itself, use current origin
-  if (window.location.hostname.includes('vercel.app')) {
+  // 1. If currently running on Vercel or any live hosted domain (not localhost / AI Studio preview), use current origin
+  const host = window.location.hostname;
+  const isLocalOrPreview =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.endsWith('.run.app');
+
+  if (!isLocalOrPreview || host.includes('vercel.app')) {
     const origin = window.location.origin;
-    const pathname = window.location.pathname.replace(/\/+$/, '');
-    const base = `${origin}${pathname}`;
-    if (!path) return base;
-    if (path.startsWith('?') || path.startsWith('#')) return `${base}${path}`;
-    return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+    if (!path) return origin;
+    if (path.startsWith('?') || path.startsWith('#')) return `${origin}${path}`;
+    return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
   }
 
-  // 2. Otherwise default to the official Vercel deployment: https://class-table-res.vercel.app
+  // 2. Otherwise default to the configured Vercel deployment
   const baseOrigin = getCustomBaseUrl() || VERCEL_APP_URL;
 
   if (!path) return baseOrigin;

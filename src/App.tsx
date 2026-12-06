@@ -54,7 +54,8 @@ import { TeacherLiveGameDashboard } from './components/TeacherLiveGameDashboard'
 import { SoloPracticeGame } from './components/SoloPracticeGame';
 import { HonorBoardModal } from './components/HonorBoardModal';
 import { CarRaceGame } from './components/CarRaceGame';
-import { GamesHub } from './components/GamesHub';
+import { GamesHub, StageId } from './components/GamesHub';
+import { CompactTableSelector } from './components/CompactTableSelector';
 import gamesArcadeCoverImg from './assets/images/games_arcade_hub_cover_1796542187796.jpg';
 import { getPublicUrl, copyToClipboard, getCustomBaseUrl, setCustomBaseUrl } from './utils/publicUrl';
 import { 
@@ -134,16 +135,6 @@ const CreateRoomView: React.FC<CreateRoomViewProps> = ({ initialType, onBack, on
   const [roomType, setRoomType] = useState<'duel' | 'group'>(initialType);
   const [title, setTitle] = useState<string>(initialType === 'duel' ? 'تحدي أونلاين ثنائي' : 'مسابقة الصف');
 
-  const toggleTable = (n: number) => {
-    setSelectedTables(prev => {
-      if (prev.includes(n)) {
-        if (prev.length <= 1) return prev;
-        return prev.filter(item => item !== n);
-      }
-      return [...prev, n].sort((a, b) => a - b);
-    });
-  };
-
   return (
     <div className="min-h-screen bg-slate-950 text-white font-sans p-3 sm:p-6 flex items-center justify-center">
       <motion.div
@@ -206,42 +197,13 @@ const CreateRoomView: React.FC<CreateRoomViewProps> = ({ initialType, onBack, on
             </div>
           </div>
 
-          {/* Tables selection */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] font-bold text-slate-300">جداول الضرب المحددة:</label>
-              <div className="flex gap-1.5 text-[11px]">
-                <button
-                  onClick={() => setSelectedTables([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])}
-                  className="text-indigo-400 hover:underline font-bold"
-                >
-                  الكل
-                </button>
-                <span className="text-slate-600">|</span>
-                <button
-                  onClick={() => setSelectedTables([2, 3, 4, 5])}
-                  className="text-indigo-400 hover:underline font-bold"
-                >
-                  ٢ إلى ٥
-                </button>
-              </div>
-            </div>
-            <div className="grid grid-cols-6 sm:grid-cols-11 gap-1">
-              {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => (
-                <button
-                  key={n}
-                  onClick={() => { sounds.playTap(); toggleTable(n); }}
-                  className={`h-8 rounded-lg font-black text-xs border transition-all font-mono ${
-                    selectedTables.includes(n)
-                      ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
-                      : 'bg-slate-800/60 text-slate-500 border-slate-700/50'
-                  }`}
-                >
-                  {toHindi(n)}
-                </button>
-              ))}
-            </div>
-          </div>
+          {/* Tables selection (compact) */}
+          <CompactTableSelector
+            selectedTables={selectedTables}
+            onChange={setSelectedTables}
+            minTable={2}
+            label="الجداول المحددة"
+          />
 
           {/* Unrestricted Time and Question Count with free custom inputs */}
           <div className="space-y-2">
@@ -571,10 +533,61 @@ const JoinRoomView: React.FC<JoinRoomViewProps> = ({
 };
 
 // -------------------------------------------------------------
+// HELPER: DETECT GAMES-ONLY ROUTE (/games, ?mode=games, #games)
+// -------------------------------------------------------------
+function detectGamesOnlyRoute(): { gamesOnly: boolean; initialStage: StageId | null } {
+  if (typeof window === 'undefined') return { gamesOnly: false, initialStage: null };
+  try {
+    const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+
+    const stageMap: Record<string, StageId> = {
+      'car-race': 'car_race',
+      'car_race': 'car_race',
+      'duck-hunt': 'duck_hunt',
+      'duck_hunt': 'duck_hunt',
+      'balloon-pop': 'balloon_pop',
+      'balloon_pop': 'balloon_pop',
+      'penalty-kick': 'penalty_kick',
+      'penalty_kick': 'penalty_kick'
+    };
+
+    const isGamesPath = path === '/games' || path.startsWith('/games/');
+    const isGamesQuery = params.get('mode') === 'games' || params.get('games') === '1';
+    const isGamesHash = hash === 'games' || hash.startsWith('games/');
+
+    if (!isGamesPath && !isGamesQuery && !isGamesHash) {
+      return { gamesOnly: false, initialStage: null };
+    }
+
+    let stageKey = params.get('stage')?.toLowerCase() || '';
+    if (!stageKey && path.startsWith('/games/')) {
+      stageKey = path.replace('/games/', '').split('/')[0];
+    }
+    if (!stageKey && hash.startsWith('games/')) {
+      stageKey = hash.replace('games/', '').split('/')[0];
+    }
+
+    return {
+      gamesOnly: true,
+      initialStage: stageMap[stageKey] || null
+    };
+  } catch {
+    return { gamesOnly: false, initialStage: null };
+  }
+}
+
+// -------------------------------------------------------------
 // MAIN APP COMPONENT
 // -------------------------------------------------------------
 export default function App() {
-  const [view, setView] = useState<'home' | 'create' | 'join' | 'lobby' | 'game' | 'leaderboard' | 'direct_board' | 'admin' | 'solo_practice' | 'car_race' | 'games_hub'>('home');
+  const initialGamesRoute = useRef(detectGamesOnlyRoute());
+  const [gamesOnlyMode, setGamesOnlyMode] = useState<boolean>(initialGamesRoute.current.gamesOnly);
+  const [initialGameStage, setInitialGameStage] = useState<StageId | null>(initialGamesRoute.current.initialStage);
+  const [view, setView] = useState<'home' | 'create' | 'join' | 'lobby' | 'game' | 'leaderboard' | 'direct_board' | 'admin' | 'solo_practice' | 'car_race' | 'games_hub'>(
+    initialGamesRoute.current.gamesOnly ? 'games_hub' : 'home'
+  );
   const [gamesCoverBroken, setGamesCoverBroken] = useState<boolean>(false);
   const [isHonorBoardOpen, setIsHonorBoardOpen] = useState<boolean>(false);
   const [createType, setCreateType] = useState<'duel' | 'group'>('duel');
@@ -695,12 +708,22 @@ export default function App() {
         // ignore
       }
     };
-    handleUrlRoom();
-    window.addEventListener('popstate', handleUrlRoom);
-    window.addEventListener('hashchange', handleUrlRoom);
+    const handleUrlChange = () => {
+      const route = detectGamesOnlyRoute();
+      if (route.gamesOnly) {
+        setGamesOnlyMode(true);
+        setInitialGameStage(route.initialStage);
+        setView('games_hub');
+        return;
+      }
+      handleUrlRoom();
+    };
+    handleUrlChange();
+    window.addEventListener('popstate', handleUrlChange);
+    window.addEventListener('hashchange', handleUrlChange);
     return () => {
-      window.removeEventListener('popstate', handleUrlRoom);
-      window.removeEventListener('hashchange', handleUrlRoom);
+      window.removeEventListener('popstate', handleUrlChange);
+      window.removeEventListener('hashchange', handleUrlChange);
     };
   }, []);
 
@@ -1170,13 +1193,32 @@ export default function App() {
               </div>
             </div>
 
-            <button
-              onClick={() => { sounds.playTap(); setView('games_hub'); }}
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-400 hover:from-cyan-400 hover:to-sky-300 active:scale-95 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer whitespace-nowrap"
-            >
-              <span>دخول قسم الألعاب 🎮</span>
-              <ChevronLeft className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => { sounds.playTap(); setView('games_hub'); }}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-400 hover:from-cyan-400 hover:to-sky-300 active:scale-95 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer whitespace-nowrap"
+              >
+                <span>دخول قسم الألعاب 🎮</span>
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  sounds.playTap();
+                  const gamesLink = getPublicUrl('/games');
+                  const ok = await copyToClipboard(gamesLink);
+                  if (ok) {
+                    sounds.playSuccess();
+                    showToast(`تم نسخ رابط الألعاب فقط لأولياء الأمور: ${gamesLink}`);
+                  }
+                }}
+                title="نسخ رابط مخصص للألعاب فقط لولي الأمر"
+                className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/35 text-cyan-300 font-black text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer shrink-0"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>للأهالي</span>
+              </button>
+            </div>
           </motion.div>
         </div>
       </main>
@@ -1782,7 +1824,13 @@ export default function App() {
         <CarRaceGame onBack={() => setView('home')} />
       )}
       {view === 'games_hub' && (
-        <GamesHub onBack={() => setView('home')} />
+        <GamesHub
+          onBack={() => {
+            if (!gamesOnlyMode) setView('home');
+          }}
+          gamesOnly={gamesOnlyMode}
+          initialStage={initialGameStage}
+        />
       )}
 
       {/* Student Picker Modal for Selecting from School Roster */}

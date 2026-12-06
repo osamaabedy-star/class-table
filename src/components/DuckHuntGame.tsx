@@ -24,6 +24,7 @@ import {
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
 import { toHindi } from '../utils/format';
+import { CompactTableSelector } from './CompactTableSelector';
 
 interface DuckHuntGameProps {
   onBack: () => void;
@@ -196,14 +197,6 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
   useEffect(() => {
     sounds.enabled = soundOn;
   }, [soundOn]);
-
-  const toggleTable = (n: number) => {
-    sounds.playTap();
-    setSelectedTables(prev => {
-      if (prev.includes(n)) return prev.length <= 1 ? prev : prev.filter(x => x !== n);
-      return [...prev, n].sort((a, b) => a - b);
-    });
-  };
 
   const buildQuestions = useCallback(
     (count: number): DuckQuestion[] => {
@@ -526,38 +519,13 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
               </div>
             </div>
 
-            {/* الجداول */}
-            <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-black text-amber-400">٣. الجداول المختارة:</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sounds.playTap();
-                    setSelectedTables([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-                  }}
-                  className="text-cyan-400 font-bold cursor-pointer"
-                >
-                  تحديد الكل (١-١٢)
-                </button>
-              </div>
-              <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => toggleTable(n)}
-                    className={`h-9 rounded-xl font-black text-xs font-mono border cursor-pointer ${
-                      selectedTables.includes(n)
-                        ? 'bg-amber-500 text-slate-950 border-amber-400'
-                        : 'bg-slate-900 text-slate-400 border-slate-800'
-                    }`}
-                  >
-                    {toHindi(n)}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* الجداول المختصرة */}
+            <CompactTableSelector
+              selectedTables={selectedTables}
+              onChange={setSelectedTables}
+              minTable={1}
+              label="٣. الجداول"
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800 space-y-2">

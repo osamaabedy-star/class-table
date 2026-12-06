@@ -31,6 +31,7 @@ import {
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
 import { toHindi } from '../utils/format';
+import { CompactTableSelector } from './CompactTableSelector';
 
 interface PenaltyKickGameProps {
   onBack: () => void;
@@ -461,14 +462,6 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
     sounds.enabled = soundOn;
   }, [soundOn]);
 
-  const toggleTable = (n: number) => {
-    sounds.playTap();
-    setSelectedTables(prev => {
-      if (prev.includes(n)) return prev.length <= 1 ? prev : prev.filter(x => x !== n);
-      return [...prev, n].sort((a, b) => a - b);
-    });
-  };
-
   const buildQuestions = useCallback(
     (total: number): KickQuestion[] => {
       const valid = selectedTables.length > 0 ? selectedTables : [2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -896,9 +889,9 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
               )}
             </div>
 
-            <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-black text-amber-400">الجداول والعمليات:</span>
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800 text-xs">
+                <span className="font-black text-amber-400">نوع المسائل:</span>
                 <div className="flex gap-1.5">
                   {[
                     { id: 'multi', label: 'الضرب ×' },
@@ -921,22 +914,12 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                   ))}
                 </div>
               </div>
-              <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => toggleTable(n)}
-                    className={`h-9 rounded-xl font-black text-xs font-mono border cursor-pointer ${
-                      selectedTables.includes(n)
-                        ? 'bg-amber-500 text-slate-950 border-amber-400'
-                        : 'bg-slate-900 text-slate-400 border-slate-800'
-                    }`}
-                  >
-                    {toHindi(n)}
-                  </button>
-                ))}
-              </div>
+              <CompactTableSelector
+                selectedTables={selectedTables}
+                onChange={setSelectedTables}
+                minTable={1}
+                label="الجداول"
+              />
             </div>
 
             <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-3">

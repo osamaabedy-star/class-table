@@ -9,10 +9,12 @@ import {
   ArrowRight,
   Award,
   Car,
+  Check,
   CheckCircle2,
   Gamepad2,
   Play,
   RotateCcw,
+  Share2,
   Star,
   Target,
   Trophy,
@@ -21,6 +23,7 @@ import {
 } from 'lucide-react';
 import { sounds } from '../utils/audio';
 import { toHindi } from '../utils/format';
+import { getPublicUrl, copyToClipboard } from '../utils/publicUrl';
 import { CarRaceGame } from './CarRaceGame';
 import { DuckHuntGame } from './DuckHuntGame';
 import { BalloonPopGame } from './BalloonPopGame';
@@ -31,11 +34,13 @@ import stageDuckHuntImg from '../assets/images/stage_duck_hunt_art_1796542189612
 import stageBalloonPopImg from '../assets/images/stage_balloon_pop_art_1796542190506.jpg';
 import stagePenaltyKickImg from '../assets/images/stage_penalty_kick_art_1796542190108.jpg';
 
+export type StageId = 'car_race' | 'duck_hunt' | 'balloon_pop' | 'penalty_kick';
+
 interface GamesHubProps {
   onBack: () => void;
+  gamesOnly?: boolean;
+  initialStage?: StageId | null;
 }
-
-type StageId = 'car_race' | 'duck_hunt' | 'balloon_pop' | 'penalty_kick';
 
 interface StageProgress {
   completed: boolean;
@@ -101,9 +106,14 @@ const STAGES: Array<{
   }
 ];
 
-export const GamesHub: React.FC<GamesHubProps> = ({ onBack }) => {
-  const [activeStage, setActiveStage] = useState<StageId | null>(null);
+export const GamesHub: React.FC<GamesHubProps> = ({
+  onBack,
+  gamesOnly = false,
+  initialStage = null
+}) => {
+  const [activeStage, setActiveStage] = useState<StageId | null>(initialStage);
   const [soundOn, setSoundOn] = useState<boolean>(true);
+  const [copiedParentLink, setCopiedParentLink] = useState<boolean>(false);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const [progress, setProgress] = useState<Record<StageId, StageProgress>>(() => {
     try {
@@ -210,19 +220,25 @@ export const GamesHub: React.FC<GamesHubProps> = ({ onBack }) => {
   return (
     <div className="min-h-screen bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl">
       {/* الشريط العلوي */}
-      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2.5 px-4 md:px-8 flex items-center justify-between gap-4">
+      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2.5 px-4 md:px-8 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              sounds.playTap();
-              onBack();
-            }}
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <ArrowRight className="w-3.5 h-3.5" />
-            <span>الرئيسية</span>
-          </button>
+          {!gamesOnly ? (
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playTap();
+                onBack();
+              }}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+              <span>الرئيسية</span>
+            </button>
+          ) : (
+            <span className="px-2.5 py-1 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-black whitespace-nowrap">
+              بوابة الألعاب · لولي الأمر والطالب
+            </span>
+          )}
           <div className="flex items-center gap-2">
             <Gamepad2 className="w-5 h-5 text-amber-400" />
             <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
@@ -231,7 +247,31 @@ export const GamesHub: React.FC<GamesHubProps> = ({ onBack }) => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          {!gamesOnly && (
+            <button
+              type="button"
+              onClick={async () => {
+                sounds.playTap();
+                const link = getPublicUrl('/games');
+                const ok = await copyToClipboard(link);
+                if (ok) {
+                  sounds.playSuccess();
+                  setCopiedParentLink(true);
+                  setTimeout(() => setCopiedParentLink(false), 2600);
+                }
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black border flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                copiedParentLink
+                  ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                  : 'bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border-cyan-500/35'
+              }`}
+              title="نسخ رابط مخصص للألعاب فقط لمشاركته مع أولياء الأمور"
+            >
+              {copiedParentLink ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
+              <span>{copiedParentLink ? 'تم نسخ رابط الألعاب (/games)' : 'نسخ رابط الألعاب للأهالي'}</span>
+            </button>
+          )}
           {completedCount > 0 && (
             <button
               type="button"

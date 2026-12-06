@@ -30,6 +30,7 @@ import { sounds } from '../utils/audio';
 import { toHindi } from '../utils/format';
 import { analyzeCompetitionResults, QuestionAttemptLog } from '../utils/competitionAnalytics';
 import { SmartCompetitionReport } from './SmartCompetitionReport';
+import { CompactTableSelector } from './CompactTableSelector';
 
 interface Question {
   a: number;
@@ -83,16 +84,6 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
   useEffect(() => {
     sounds.enabled = soundOn;
   }, [soundOn]);
-
-  const toggleTable = (num: number) => {
-    setSelectedTables(prev => {
-      if (prev.includes(num)) {
-        if (prev.length <= 1) return prev;
-        return prev.filter(n => n !== num);
-      }
-      return [...prev, num].sort((a, b) => a - b);
-    });
-  };
 
   // بناء بنك أسئلة شامل غير متكرر حسب الجداول والعمليات وعدد الأسئلة المطلوب
   const buildQuestionList = (count: number): Question[] => {
@@ -410,57 +401,16 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
             </div>
 
             {/* الخطوة ٢: الجداول والعملية */}
-            <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-black text-amber-400">
-                  ٢. الجداول ونوع العملية:
-                </span>
-                <div className="flex items-center gap-2 text-[11px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => { sounds.playTap(); setSelectedTables([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]); }}
-                    className="text-amber-400 hover:text-amber-300"
-                  >
-                    الكل (٢-١٢)
-                  </button>
-                  <span className="text-slate-700">•</span>
-                  <button
-                    type="button"
-                    onClick={() => { sounds.playTap(); setSelectedTables([2, 3, 4, 5]); }}
-                    className="text-indigo-400 hover:text-indigo-300"
-                  >
-                    الأساسية (٢-٥)
-                  </button>
-                  <span className="text-slate-700">•</span>
-                  <button
-                    type="button"
-                    onClick={() => { sounds.playTap(); setSelectedTables([6, 7, 8, 9, 10]); }}
-                    className="text-emerald-400 hover:text-emerald-300"
-                  >
-                    المتقدمة (٦-١٠)
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-6 sm:grid-cols-11 gap-1.5">
-                {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => { sounds.playTap(); toggleTable(n); }}
-                    className={`h-9 rounded-xl font-black text-xs sm:text-sm border transition-all font-mono ${
-                      selectedTables.includes(n)
-                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
-                        : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
-                    }`}
-                  >
-                    {toHindi(n)}
-                  </button>
-                ))}
-              </div>
+            <div className="space-y-2">
+              <CompactTableSelector
+                selectedTables={selectedTables}
+                onChange={setSelectedTables}
+                minTable={2}
+                label="٢. الجداول"
+              />
 
               {/* اختيار نوع العملية */}
-              <div className="grid grid-cols-3 gap-2 pt-1">
+              <div className="grid grid-cols-3 gap-2">
                 {[
                   { id: 'multi', label: 'الضرب فقط (×)' },
                   { id: 'divi', label: 'القسمة فقط (÷)' },
