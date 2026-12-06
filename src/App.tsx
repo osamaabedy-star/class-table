@@ -36,7 +36,8 @@ import {
   GraduationCap,
   ShieldCheck,
   Share2,
-  ExternalLink
+  ExternalLink,
+  Car
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import confetti from 'canvas-confetti';
@@ -52,6 +53,7 @@ import { StudentPickerModal } from './components/StudentPickerModal';
 import { TeacherLiveGameDashboard } from './components/TeacherLiveGameDashboard';
 import { SoloPracticeGame } from './components/SoloPracticeGame';
 import { HonorBoardModal } from './components/HonorBoardModal';
+import { CarRaceGame } from './components/CarRaceGame';
 import { getPublicUrl, copyToClipboard, getCustomBaseUrl, setCustomBaseUrl } from './utils/publicUrl';
 import { 
   SchoolStudent, 
@@ -570,7 +572,7 @@ const JoinRoomView: React.FC<JoinRoomViewProps> = ({
 // MAIN APP COMPONENT
 // -------------------------------------------------------------
 export default function App() {
-  const [view, setView] = useState<'home' | 'create' | 'join' | 'lobby' | 'game' | 'leaderboard' | 'direct_board' | 'admin' | 'solo_practice'>('home');
+  const [view, setView] = useState<'home' | 'create' | 'join' | 'lobby' | 'game' | 'leaderboard' | 'direct_board' | 'admin' | 'solo_practice' | 'car_race'>('home');
   const [isHonorBoardOpen, setIsHonorBoardOpen] = useState<boolean>(false);
   const [createType, setCreateType] = useState<'duel' | 'group'>('duel');
   const [roomId, setRoomId] = useState<string>('');
@@ -1057,8 +1059,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Hub: Calm, Spacious, Luxurious 2-Card Layout (Uncluttered) */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6 max-w-4xl mx-auto w-full my-auto space-y-6">
+      {/* Main Hub: Calm, Spacious, Luxurious Card Layout */}
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6 max-w-6xl mx-auto w-full my-auto space-y-6">
         {/* Title & Subtitle */}
         <div className="text-center space-y-2">
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight font-['El_Messiri',serif]">
@@ -1069,8 +1071,8 @@ export default function App() {
           </p>
         </div>
 
-        {/* 2 Core Cards: Spacious, Symmetrical & Direct */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 w-full pt-2">
+        {/* Core Cards: Symmetrical & Direct */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 w-full pt-2">
           {/* Card 1: Classroom Smart Board Mode */}
           <motion.div
             whileHover={{ y: -3, scale: 1.01 }}
@@ -1161,6 +1163,53 @@ export default function App() {
               className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-indigo-600 hover:from-indigo-500 hover:to-indigo-400 active:scale-95 text-white font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-indigo-600/25 transition-all border border-indigo-400 cursor-pointer"
             >
               <span>بدء التدريب الفردي السريع ⚡</span>
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          </motion.div>
+
+          {/* Card 3: Car Race Champions Game */}
+          <motion.div
+            whileHover={{ y: -3, scale: 1.01 }}
+            className="p-6 rounded-3xl bg-gradient-to-b from-slate-900 via-slate-900/90 to-slate-950 border-2 border-cyan-500/40 hover:border-cyan-400/80 text-white shadow-2xl shadow-cyan-500/10 text-right flex flex-col justify-between space-y-5 transition-all"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-400 flex items-center justify-center shrink-0 shadow-lg shadow-cyan-500/10">
+                  <Car className="w-7 h-7 text-cyan-300" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-cyan-400 block">
+                    تحدي ثنائي متزامن
+                  </span>
+                  <h3 className="text-xl font-black text-white font-['El_Messiri',serif]">
+                    سباق أبطال جدول الضرب
+                  </h3>
+                </div>
+              </div>
+
+              <p className="text-xs text-slate-300 font-medium leading-relaxed">
+                تنافس تفاعلي بين طالبين • كل إجابة صحيحة سريعة تضيف وقوداً يضاعف سرعة السيارة نحو خط النهاية.
+              </p>
+
+              {/* Feature Badges */}
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                <span className="text-[10px] font-bold bg-cyan-500/10 text-cyan-300 px-2.5 py-1 rounded-lg border border-cyan-500/30">
+                  🏎️ سيارتان متسابقتان
+                </span>
+                <span className="text-[10px] font-bold bg-cyan-500/10 text-cyan-300 px-2.5 py-1 rounded-lg border border-cyan-500/30">
+                  ⛽ وقود وتسارع
+                </span>
+                <span className="text-[10px] font-bold bg-cyan-500/10 text-cyan-300 px-2.5 py-1 rounded-lg border border-cyan-500/30">
+                  🏁 خط النهاية
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => { sounds.playTap(); setView('car_race'); }}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-cyan-400 hover:from-cyan-400 hover:to-sky-300 active:scale-95 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-cyan-500/25 transition-all border border-cyan-300 cursor-pointer"
+            >
+              <span>سباق السيارات 🏎️</span>
               <ChevronLeft className="w-4 h-4" />
             </button>
           </motion.div>
@@ -1763,6 +1812,9 @@ export default function App() {
             });
           }}
         />
+      )}
+      {view === 'car_race' && (
+        <CarRaceGame onBack={() => setView('home')} />
       )}
 
       {/* Student Picker Modal for Selecting from School Roster */}

@@ -21,7 +21,9 @@ import {
   Award,
   Plus,
   Minus,
-  Hash
+  Hash,
+  Coffee,
+  PlayCircle
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
@@ -65,6 +67,9 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isAnswered, setIsAnswered] = useState<boolean>(false);
   const [attemptLogs, setAttemptLogs] = useState<QuestionAttemptLog[]>([]);
+  const [breakInterval, setBreakInterval] = useState<number>(10);
+  const [isBreakPending, setIsBreakPending] = useState<boolean>(false);
+  const [isBreakActive, setIsBreakActive] = useState<boolean>(false);
 
   // أعلى رقم شخصي محفوظ محلياً
   const [personalBest, setPersonalBest] = useState<number>(() => {
@@ -194,6 +199,8 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
     setBestStreak(0);
     setTotalTimeSpent(0);
     setAttemptLogs([]);
+    setIsBreakPending(false);
+    setIsBreakActive(false);
     setTimeLeft(timePerQuestion);
     setIsAnswered(false);
     setSelectedOption(null);
@@ -214,9 +221,9 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
     setGameState('finished');
   };
 
-  // مؤقت السؤال الحالي (في حال لم يكن الوقت مفتوحاً)
+  // مؤقت السؤال الحالي (يتوقف أثناء الاستراحة أو في الوقت المفتوح)
   useEffect(() => {
-    if (gameState !== 'playing' || isAnswered || timePerQuestion <= 0) return;
+    if (gameState !== 'playing' || isAnswered || isBreakActive || timePerQuestion <= 0) return;
 
     if (timeLeft > 0) {
       const timer = setTimeout(() => {
@@ -227,7 +234,7 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
     } else {
       handleSelectOption(-9999);
     }
-  }, [timeLeft, gameState, isAnswered, timePerQuestion]);
+  }, [timeLeft, gameState, isAnswered, isBreakActive, timePerQuestion]);
 
   const currentQ = questionPool[currentIndex] || null;
 
@@ -275,18 +282,41 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
       setCurrentStreak(0);
     }
 
+    const answeredSoFar = currentIndex + 1;
+    const remainingAfterThis = questionPool.length - answeredSoFar;
+    const canTakeBreak = remainingAfterThis >= 5;
+    const shouldBreak =
+      canTakeBreak && (isBreakPending || (breakInterval > 0 && answeredSoFar % breakInterval === 0));
+
     // إظهار التغذية الراجعة (سريعة للصحيح وأوضح للخطأ لرؤية الإجابة الصحيحة)
     const delayMs = isCorrect ? 650 : 1250;
     setTimeout(() => {
       if (currentIndex + 1 < questionPool.length) {
-        setCurrentIndex(prev => prev + 1);
-        setTimeLeft(timePerQuestion);
-        setIsAnswered(false);
-        setSelectedOption(null);
+        if (shouldBreak) {
+          setIsBreakPending(false);
+          setIsBreakActive(true);
+        } else {
+          if (!canTakeBreak) setIsBreakPending(false);
+          setCurrentIndex(prev => prev + 1);
+          setTimeLeft(timePerQuestion);
+          setIsAnswered(false);
+          setSelectedOption(null);
+        }
       } else {
         finishGame(updatedScore);
       }
     }, delayMs);
+  };
+
+  const resumeFromBreak = () => {
+    sounds.playTap();
+    setIsBreakActive(false);
+    if (currentIndex + 1 < questionPool.length) {
+      setCurrentIndex(prev => prev + 1);
+      setTimeLeft(timePerQuestion);
+      setIsAnswered(false);
+      setSelectedOption(null);
+    }
   };
 
   const totalAnsweredQuestions = questionPool.length || questionCount;
@@ -566,6 +596,24 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
               </div>
             </div>
 
+            {/* جدولة الاستراحة أثناء التدريب */}
+            <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <label className="text-xs font-black text-amber-400 flex items-center gap-1.5 shrink-0">
+                <Coffee className="w-4 h-4 text-amber-400" />
+                <span>٥. نظام الاستراحة أثناء التدريب:</span>
+              </label>
+              <select
+                value={breakInterval}
+                onChange={e => { sounds.playTap(); setBreakInterval(Number(e.target.value)); }}
+                className="w-full sm:w-auto sm:min-w-[260px] bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-black text-amber-300 outline-none focus:border-amber-400 cursor-pointer"
+              >
+                <option value={10}>تلقائية كل ١٠ أسئلة (مع زر يدوي)</option>
+                <option value={15}>تلقائية كل ١٥ سؤالاً (مع زر يدوي)</option>
+                <option value={20}>تلقائية كل ٢٠ سؤالاً (مع زر يدوي)</option>
+                <option value={0}>يدوية فقط من الزر أثناء التدريب</option>
+              </select>
+            </div>
+
             {/* زر البدء */}
             <button
               onClick={startGame}
@@ -593,25 +641,47 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
                   </div>
                 </div>
 
-                {currentStreak > 1 && (
-                  <div className="flex items-center gap-1 text-orange-400 font-black text-xs animate-bounce">
-                    <Flame className="w-4 h-4 fill-current" />
-                    <span>تتابع: {toHindi(currentStreak)} 🔥</span>
-                  </div>
-                )}
+                <div className="flex items-center gap-2">
+                  {currentStreak > 1 && (
+                    <div className="flex items-center gap-1 text-orange-400 font-black text-xs animate-bounce">
+                      <Flame className="w-4 h-4 fill-current" />
+                      <span>تتابع: {toHindi(currentStreak)} 🔥</span>
+                    </div>
+                  )}
 
-                {timePerQuestion > 0 ? (
-                  <div className={`flex items-center gap-1 font-mono font-black text-sm px-2.5 py-1 rounded-xl ${
-                    timeLeft <= 4 ? 'bg-red-500/20 text-red-400 animate-pulse' : 'bg-slate-800 text-amber-300'
-                  }`}>
-                    <Timer className="w-4 h-4" />
-                    <span>{toHindi(timeLeft)} ث</span>
-                  </div>
-                ) : (
-                  <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-xl border border-emerald-500/20">
-                    وقت مفتوح
-                  </span>
-                )}
+                  {/* زر الاستراحة اليدوي (يظهر فقط إذا بقي ٥ أسئلة فأكثر ولم تكن الاستراحة مفتوحة بالفعل) */}
+                  {!isBreakActive && questionPool.length - (currentIndex + 1) >= 5 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sounds.playTap();
+                        setIsBreakPending(prev => !prev);
+                      }}
+                      className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                        isBreakPending
+                          ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md animate-pulse'
+                          : 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-amber-500/40'
+                      }`}
+                      title="تفعيل استراحة بعد الإجابة عن السؤال الحالي"
+                    >
+                      <Coffee className="w-3.5 h-3.5" />
+                      <span>{isBreakPending ? 'استراحة قادمة ⏳' : 'استراحة ☕'}</span>
+                    </button>
+                  )}
+
+                  {timePerQuestion > 0 ? (
+                    <div className={`flex items-center gap-1 font-mono font-black text-sm px-2.5 py-1 rounded-xl ${
+                      timeLeft <= 4 && !isBreakActive ? 'bg-red-500/20 text-red-400 animate-pulse' : 'bg-slate-800 text-amber-300'
+                    }`}>
+                      <Timer className="w-4 h-4" />
+                      <span>{toHindi(timeLeft)} ث</span>
+                    </div>
+                  ) : (
+                    <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-xl border border-emerald-500/20">
+                      وقت مفتوح
+                    </span>
+                  )}
+                </div>
               </div>
 
               {/* شريط التقدم البصري */}
@@ -623,7 +693,50 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
               </div>
             </div>
 
-            {/* بطاقة السؤال */}
+            {isBreakActive ? (
+              /* شاشة الاستراحة الكبيرة في الوسط دون إظهار السؤال */
+              <motion.div
+                initial={{ scale: 0.92, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="bg-gradient-to-br from-slate-900 via-amber-950/20 to-slate-900 border-2 border-amber-500/50 p-6 sm:p-10 rounded-3xl shadow-2xl flex flex-col items-center justify-center text-center space-y-6"
+              >
+                <div className="relative">
+                  <div className="w-24 h-24 rounded-3xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-300 shadow-2xl shadow-amber-500/20">
+                    <Coffee className="w-12 h-12 animate-pulse" />
+                  </div>
+                  <span className="absolute -top-2 -right-2 bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full shadow-lg">
+                    وقت الراحة ☕
+                  </span>
+                </div>
+
+                <div className="space-y-3 max-w-md">
+                  <h2 className="text-4xl sm:text-5xl font-black text-amber-400 font-['El_Messiri',serif]">
+                    استراحة ☕
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-200 font-bold leading-relaxed">
+                    التقط أنفاسك واستعد لمواصلة التفوق في بقية التدريب!
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <div className="bg-slate-950/90 border border-amber-500/40 px-4 py-2 rounded-xl text-amber-300 font-mono text-xs sm:text-sm font-black">
+                      🎯 أنجزت: {toHindi(currentIndex + 1)} / {toHindi(questionPool.length)}
+                    </div>
+                    <div className="bg-slate-950/90 border border-emerald-500/40 px-4 py-2 rounded-xl text-emerald-400 font-mono text-xs sm:text-sm font-black">
+                      ✅ الصحيحة: {toHindi(correctCount)}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={resumeFromBreak}
+                  className="w-full max-w-xs py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 active:scale-95 text-slate-950 font-black text-base sm:text-lg flex items-center justify-center gap-2.5 shadow-xl shadow-amber-500/30 cursor-pointer transition-all border-2 border-amber-300"
+                >
+                  <PlayCircle className="w-6 h-6 fill-slate-950 text-amber-400" />
+                  <span>استئناف ومتابعة التدريب ▶️</span>
+                </button>
+              </motion.div>
+            ) : (
+            /* بطاقة السؤال */
             <div className="bg-slate-900 border border-slate-800 p-6 sm:p-8 rounded-3xl shadow-2xl text-center space-y-6 relative overflow-hidden">
               <AnimatePresence mode="wait">
                 <motion.div
@@ -738,6 +851,7 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
                 )}
               </AnimatePresence>
             </div>
+            )}
           </div>
         )}
 
