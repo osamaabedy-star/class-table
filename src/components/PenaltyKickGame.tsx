@@ -16,6 +16,8 @@ import {
   Flame,
   Keyboard,
   LayoutGrid,
+  Maximize2,
+  Minimize2,
   Play,
   RotateCcw,
   Settings,
@@ -31,29 +33,31 @@ import {
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
 import { toHindi } from '../utils/format';
-import { CompactTableSelector } from './CompactTableSelector';
+import {
+  AddSubConfig,
+  DEFAULT_ADD_SUB_CONFIG,
+  GeneratedMathQuestion,
+  MathTrack,
+  MulDivOpMode,
+  generateAddSubQuestions,
+  generateMulDivQuestions
+} from '../utils/mathQuestions';
+import { MathTopicSetup } from './MathTopicSetup';
 
 interface PenaltyKickGameProps {
   onBack: () => void;
   backLabel?: string;
   stageNumber?: number;
+  initialTrack?: MathTrack;
   onStageComplete?: (stars: number) => void;
+  onNextStage?: () => void;
 }
 
-type OpMode = 'multi' | 'divi' | 'mixed';
 type PlayerMode = 'solo' | 'dual';
 type InputMode = 'choices' | 'typing';
 type ShotCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'center';
 type ShotPhase = 'idle' | 'kicking' | 'goal' | 'saving' | 'rebound';
-
-interface KickQuestion {
-  a: number;
-  b: number;
-  op: '×' | '÷';
-  answer: number;
-  text: string;
-  options: number[];
-}
+type KickQuestion = GeneratedMathQuestion;
 
 interface MistakeLog {
   player: string;
@@ -428,17 +432,41 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
   onBack,
   backLabel = 'خريطة المراحل',
   stageNumber = 4,
-  onStageComplete
+  initialTrack = 'mul_div',
+  onStageComplete,
+  onNextStage
 }) => {
   const [phase, setPhase] = useState<'setup' | 'playing' | 'finished'>('setup');
   const [soundOn, setSoundOn] = useState<boolean>(true);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    sounds.playTap();
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // ignore if fullscreen blocked in iframe
+    }
+  };
   const [playerMode, setPlayerMode] = useState<PlayerMode>('dual');
   const [inputMode, setInputMode] = useState<InputMode>('choices');
-  const [opMode, setOpMode] = useState<OpMode>('mixed');
+  const [mathTrack, setMathTrack] = useState<MathTrack>(initialTrack);
+  const [opMode, setOpMode] = useState<MulDivOpMode>('mixed');
   const [selectedTables, setSelectedTables] = useState<number[]>([2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  const [addSubConfig, setAddSubConfig] = useState<AddSubConfig>(DEFAULT_ADD_SUB_CONFIG);
   const [shotsPerPlayer, setShotsPerPlayer] = useState<number>(5);
-  const [p1Name, setP1Name] = useState<string>('المهاجم الأول');
-  const [p2Name, setP2Name] = useState<string>('المهاجم الثاني');
+  const [p1Name, setP1Name] = useState<string>('١');
+  const [p2Name, setP2Name] = useState<string>('٢');
 
   const [questions, setQuestions] = useState<KickQuestion[]>([]);
   const [turnIndex, setTurnIndex] = useState<number>(0);
@@ -464,69 +492,12 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
 
   const buildQuestions = useCallback(
     (total: number): KickQuestion[] => {
-      const valid = selectedTables.length > 0 ? selectedTables : [2, 3, 4, 5, 6, 7, 8, 9, 10];
-      const pool: Array<{ a: number; b: number; op: '×' | '÷'; answer: number }> = [];
-
-      for (const table of valid) {
-        for (let f = 1; f <= 12; f++) {
-          if (opMode === 'multi' || opMode === 'mixed') {
-            pool.push({ a: table, b: f, op: '×', answer: table * f });
-          }
-          if (opMode === 'divi' || opMode === 'mixed') {
-            pool.push({ a: table * f, b: table, op: '÷', answer: f });
-          }
-        }
+      if (mathTrack === 'add_sub') {
+        return generateAddSubQuestions(addSubConfig, total, 4);
       }
-
-      const shuffle = <T,>(arr: T[]): T[] => {
-        const copy = [...arr];
-        for (let i = copy.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [copy[i], copy[j]] = [copy[j], copy[i]];
-        }
-        return copy;
-      };
-
-      const chosen: Array<{ a: number; b: number; op: '×' | '÷'; answer: number }> = [];
-      while (chosen.length < total) {
-        for (const item of shuffle(pool)) {
-          chosen.push(item);
-          if (chosen.length >= total) break;
-        }
-      }
-
-      return chosen.map(item => {
-        const opts = new Set<number>([item.answer]);
-        const candidates = [
-          item.answer + 1,
-          item.answer - 1,
-          item.answer + 2,
-          item.answer - 2,
-          item.op === '×' ? item.answer + item.a : item.b + 1,
-          item.op === '×' ? item.answer - item.a : item.b - 1
-        ].filter(x => x > 0 && x !== item.answer);
-        candidates.sort(() => Math.random() - 0.5);
-        for (const c of candidates) {
-          opts.add(c);
-          if (opts.size >= 4) break;
-        }
-        let fb = 1;
-        while (opts.size < 4) {
-          if (fb !== item.answer) opts.add(fb);
-          fb++;
-        }
-
-        return {
-          a: item.a,
-          b: item.b,
-          op: item.op,
-          answer: item.answer,
-          text: `${toHindi(item.a)} ${item.op} ${toHindi(item.b)}`,
-          options: Array.from(opts).sort(() => Math.random() - 0.5)
-        };
-      });
+      return generateMulDivQuestions(selectedTables, opMode, total, 4, 12);
     },
-    [selectedTables, opMode]
+    [mathTrack, addSubConfig, selectedTables, opMode]
   );
 
   const startGame = (tiebreakerMode: boolean = false) => {
@@ -552,7 +523,8 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
 
   const currentSide: 'p1' | 'p2' =
     playerMode === 'dual' && turnIndex % 2 === 1 ? 'p2' : 'p1';
-  const activePlayerName = (currentSide === 'p1' ? p1Name : p2Name).trim() || 'البطل';
+  const activePlayerName =
+    (currentSide === 'p1' ? p1Name : p2Name).trim() || (currentSide === 'p1' ? '١' : '٢');
   const currentQ = questions[turnIndex];
 
   const handleShoot = (numericAns: number) => {
@@ -730,8 +702,12 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl">
-      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2.5 px-4 md:px-8 flex items-center justify-between gap-2">
+    <div
+      className={`${
+        phase === 'playing' ? 'h-dvh max-h-dvh overflow-hidden' : 'min-h-screen'
+      } bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl`}
+    >
+      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2 px-4 md:px-6 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -739,12 +715,12 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
               sounds.playTap();
               onBack();
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowRight className="w-3.5 h-3.5" />
             <span>{backLabel}</span>
           </button>
-          <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif]">
+          <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
             المرحلة {toHindi(stageNumber)}: ⚽ ركلات الترجيح
           </h2>
         </div>
@@ -757,12 +733,20 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                 sounds.playTap();
                 setPhase('setup');
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Settings className="w-3.5 h-3.5 text-amber-400" />
               <span className="hidden sm:inline">الإعدادات</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4 text-cyan-400" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
           <button
             type="button"
             onClick={() => setSoundOn(!soundOn)}
@@ -773,7 +757,13 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center p-3 sm:p-5 max-w-5xl mx-auto w-full my-auto">
+      <main
+        className={`flex-1 min-h-0 flex flex-col items-center mx-auto w-full ${
+          phase === 'playing'
+            ? 'justify-stretch p-2 sm:p-3 max-w-6xl'
+            : 'justify-center p-3 sm:p-5 max-w-5xl my-auto'
+        }`}
+      >
         {phase === 'setup' && (
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
@@ -889,38 +879,16 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
               )}
             </div>
 
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
-                <span className="text-[11px] font-black text-amber-400">نوع المسائل:</span>
-                <div className="flex gap-1">
-                  {[
-                    { id: 'multi', label: 'الضرب ×' },
-                    { id: 'divi', label: 'القسمة ÷' },
-                    { id: 'mixed', label: 'مختلط' }
-                  ].map(m => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => {
-                        sounds.playTap();
-                        setOpMode(m.id as OpMode);
-                      }}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer ${
-                        opMode === m.id ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <CompactTableSelector
-                selectedTables={selectedTables}
-                onChange={setSelectedTables}
-                minTable={1}
-                label="الجداول"
-              />
-            </div>
+            <MathTopicSetup
+              mathTrack={mathTrack}
+              onChangeTrack={setMathTrack}
+              mulDivOp={opMode}
+              onChangeMulDivOp={setOpMode}
+              selectedTables={selectedTables}
+              onChangeTables={setSelectedTables}
+              addSubConfig={addSubConfig}
+              onChangeAddSubConfig={setAddSubConfig}
+            />
 
             <div className="bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] font-black text-amber-400">
@@ -960,9 +928,9 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
 
         {/* ٢. شاشة المباراة الاحترافية */}
         {phase === 'playing' && currentQ && (
-          <div className="w-full space-y-3">
+          <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
             {/* شريط النتائج */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
               <div className="flex items-center gap-2.5">
                 <div
                   className={`px-2.5 py-1 rounded-xl text-xs font-black border ${
@@ -1044,7 +1012,7 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
             {/* ملعب المرمى الاحترافي — منظور خلفي كامل نحو الشباك */}
             <div
               dir="ltr"
-              className="relative w-full h-[300px] sm:h-[340px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 shadow-2xl select-none"
+              className="relative w-full flex-1 min-h-[210px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 shadow-2xl select-none"
             >
               {/* أضواء الملعب العلوية */}
               <div className="absolute top-0 left-10 w-24 h-16 bg-amber-200/15 blur-xl rounded-full pointer-events-none" />
@@ -1170,9 +1138,9 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
               </AnimatePresence>
             </div>
 
-            {/* منطقة السؤال والإجابة */}
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 text-center space-y-4">
-              <div className="text-4xl sm:text-5xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-3">
+            {/* منطقة السؤال والإجابة المدمجة لتوسيع مساحة الملعب */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 sm:p-3 text-center space-y-2 shrink-0">
+              <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2.5">
                 <span>{toHindi(currentQ.a)}</span>
                 <span className="text-amber-400">{currentQ.op}</span>
                 <span>{toHindi(currentQ.b)}</span>
@@ -1181,14 +1149,14 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
               </div>
 
               {inputMode === 'choices' ? (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-2xl mx-auto">
+                <div className="grid grid-cols-4 gap-2 max-w-2xl mx-auto">
                   {currentQ.options.map((opt, idx) => (
                     <button
                       key={idx}
                       type="button"
                       disabled={isLocked}
                       onClick={() => handleShoot(opt)}
-                      className="py-3.5 rounded-2xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 border-2 border-slate-700 hover:border-emerald-300 font-mono font-black text-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                      className="py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 border-2 border-slate-700 hover:border-emerald-300 font-mono font-black text-xl sm:text-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
                     >
                       {toHindi(opt)}
                     </button>
@@ -1341,11 +1309,24 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
               <button
                 type="button"
                 onClick={() => startGame(false)}
-                className="flex-1 min-w-[160px] py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-lime-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 min-w-[140px] py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-lime-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>إعادة البطولة</span>
               </button>
+              {onNextStage && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sounds.playTap();
+                    onNextStage();
+                  }}
+                  className="flex-1 min-w-[150px] py-3 rounded-2xl bg-gradient-to-r from-teal-500 to-cyan-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>المرحلة التالية ({toHindi(stageNumber + 1)})</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onBack}
@@ -1357,6 +1338,14 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
           </motion.div>
         )}
       </main>
+
+      <footer className="py-2 text-center border-t border-slate-900 bg-slate-950/60">
+        <span className="text-[11px] text-slate-300 font-bold">
+          <span className="text-amber-400 font-black">مدارس رياض الإبداع</span>
+          <span className="mx-2 text-slate-600">•</span>
+          <span>أ/ أسامة إبراهيم</span>
+        </span>
+      </footer>
     </div>
   );
 };

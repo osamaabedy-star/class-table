@@ -11,6 +11,8 @@ import {
   CheckCircle2,
   Crosshair,
   Flame,
+  Maximize2,
+  Minimize2,
   Play,
   RotateCcw,
   Settings,
@@ -24,27 +26,28 @@ import {
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
 import { toHindi } from '../utils/format';
-import { CompactTableSelector } from './CompactTableSelector';
+import {
+  AddSubConfig,
+  DEFAULT_ADD_SUB_CONFIG,
+  GeneratedMathQuestion,
+  MathTrack,
+  MulDivOpMode,
+  generateAddSubQuestions,
+  generateMulDivQuestions
+} from '../utils/mathQuestions';
+import { MathTopicSetup } from './MathTopicSetup';
 
 interface DuckHuntGameProps {
   onBack: () => void;
   backLabel?: string;
   stageNumber?: number;
+  initialTrack?: MathTrack;
   onStageComplete?: (stars: number) => void;
   onNextStage?: () => void;
 }
 
-type OpMode = 'multi' | 'divi' | 'mixed';
 type DuckSpeed = 'calm' | 'medium' | 'fast';
-
-interface DuckQuestion {
-  a: number;
-  b: number;
-  op: '×' | '÷';
-  answer: number;
-  text: string;
-  options: number[];
-}
+type DuckQuestion = GeneratedMathQuestion;
 
 interface DuckTarget {
   id: string;
@@ -88,6 +91,14 @@ const playSplashSound = (enabled: boolean) => {
   }
 };
 
+interface HitSplash {
+  id: string;
+  x: number;
+  y: number;
+  isHit: boolean;
+  label: string;
+}
+
 const CartoonDuck: React.FC<{
   color: DuckTarget['color'];
   value: number;
@@ -95,72 +106,109 @@ const CartoonDuck: React.FC<{
   hitState: DuckTarget['hitState'];
 }> = ({ color, value, dir, hitState }) => {
   const palette = {
-    amber: { body: '#fbbf24', wing: '#d97706', badge: 'bg-amber-400 text-slate-950 border-amber-200' },
-    cyan: { body: '#22d3ee', wing: '#0284c7', badge: 'bg-cyan-400 text-slate-950 border-cyan-200' },
-    emerald: { body: '#34d399', wing: '#059669', badge: 'bg-emerald-400 text-slate-950 border-emerald-200' },
-    rose: { body: '#fb7185', wing: '#e11d48', badge: 'bg-rose-400 text-slate-950 border-rose-200' }
+    amber: {
+      body: '#fbbf24',
+      belly: '#fde68a',
+      wing: '#d97706',
+      badge: 'bg-amber-400 text-slate-950 border-amber-200'
+    },
+    cyan: {
+      body: '#22d3ee',
+      belly: '#a5f3fc',
+      wing: '#0284c7',
+      badge: 'bg-cyan-400 text-slate-950 border-cyan-200'
+    },
+    emerald: {
+      body: '#34d399',
+      belly: '#a7f3d0',
+      wing: '#059669',
+      badge: 'bg-emerald-400 text-slate-950 border-emerald-200'
+    },
+    rose: {
+      body: '#fb7185',
+      belly: '#fecdd3',
+      wing: '#e11d48',
+      badge: 'bg-rose-400 text-slate-950 border-rose-200'
+    }
   }[color];
 
   return (
     <motion.div
       animate={
         hitState === 'correct'
-          ? { scale: [1, 1.35, 0], opacity: [1, 1, 0], y: -22 }
+          ? { scale: [1, 1.38, 0], opacity: [1, 1, 0], y: -28, rotate: dir * 18 }
           : hitState === 'wrong'
-          ? { x: [0, -7, 7, -5, 5, 0] }
-          : { y: [0, -3, 0, 2, 0] }
+          ? { x: [0, -8, 8, -5, 5, 0] }
+          : { y: [0, -3.5, 0, 2.5, 0] }
       }
       transition={{
-        duration: hitState === 'none' ? 1.5 : 0.35,
+        duration: hitState === 'none' ? 1.45 : 0.34,
         repeat: hitState === 'none' ? Infinity : 0
       }}
       className="relative flex flex-col items-center group select-none"
     >
-      {/* هدف التصويب عند التحويم */}
-      <Crosshair className="w-6 h-6 text-amber-300 opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 pointer-events-none drop-shadow" />
+      {/* حلقة التصويب عند التحويم */}
+      <div className="absolute -inset-2 rounded-full border-2 border-dashed border-amber-300/80 opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-105 transition-all pointer-events-none" />
+      <Crosshair className="w-6 h-6 text-amber-300 opacity-0 group-hover:opacity-100 transition-opacity absolute -top-3 pointer-events-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" />
 
       {/* لوحة الرقم الواضحة فوق البطة */}
       <div
-        className={`px-3 py-1 rounded-xl border-2 font-mono font-black text-lg sm:text-xl shadow-lg mb-0.5 transition-transform group-hover:scale-110 ${
+        className={`px-3.5 py-1 rounded-xl border-2 font-mono font-black text-lg sm:text-xl shadow-xl mb-0.5 transition-transform group-hover:scale-110 ${
           hitState === 'wrong' ? 'bg-rose-600 text-white border-rose-300' : palette.badge
         }`}
       >
         {toHindi(value)}
       </div>
 
-      {/* رسمة البطة الكرتونية */}
-      <svg
-        width="68"
-        height="48"
-        viewBox="0 0 76 54"
-        fill="none"
-        style={{ transform: dir === -1 ? 'scaleX(-1)' : 'scaleX(1)' }}
-        className="drop-shadow-[0_4px_6px_rgba(0,0,0,0.45)]"
-      >
-        {/* أمواج الماء */}
-        <ellipse cx="36" cy="48" rx="28" ry="4" fill="rgba(224,242,254,0.35)" />
-        {/* جسم البطة */}
-        <path
-          d="M14 32 C14 23 25 21 38 22 C50 23 58 29 56 37 C54 44 43 45 31 45 C19 45 13 40 14 32 Z"
-          fill={palette.body}
-          stroke="#0f172a"
-          strokeWidth="2"
+      {/* رسمة البطة الكرتونية الاحترافية مع جناح متحرك وحلقات ماء */}
+      <div className="relative">
+        <motion.div
+          animate={{ scale: [0.85, 1.25], opacity: [0.5, 0] }}
+          transition={{ duration: 1.4, repeat: Infinity, ease: 'easeOut' }}
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-3 rounded-full border border-cyan-200/60 pointer-events-none"
         />
-        {/* الجناح */}
-        <path
-          d="M24 30 C30 27 40 29 42 35 C37 39 27 38 24 30 Z"
-          fill={palette.wing}
-          stroke="#0f172a"
-          strokeWidth="1.4"
-        />
-        {/* الرأس */}
-        <circle cx="52" cy="18" r="10.5" fill={palette.body} stroke="#0f172a" strokeWidth="2" />
-        {/* العين */}
-        <circle cx="56" cy="16" r="2.2" fill="#0f172a" />
-        <circle cx="56.7" cy="15.3" r="0.7" fill="#ffffff" />
-        {/* المنقار */}
-        <path d="M61 17 L73 20 L61 23 Z" fill="#f97316" stroke="#0f172a" strokeWidth="1.5" />
-      </svg>
+        <svg
+          width="78"
+          height="56"
+          viewBox="0 0 84 58"
+          fill="none"
+          style={{ transform: dir === -1 ? 'scaleX(-1)' : 'scaleX(1)' }}
+          className="drop-shadow-[0_6px_8px_rgba(0,0,0,0.55)]"
+        >
+          {/* تموّج الماء أسفل البطة */}
+          <ellipse cx="40" cy="51" rx="31" ry="4.5" fill="rgba(165,243,252,0.3)" />
+          {/* ذيل البطة */}
+          <path d="M12 31 L4 23 L17 26 Z" fill={palette.wing} stroke="#0f172a" strokeWidth="1.6" />
+          {/* جسم البطة */}
+          <path
+            d="M14 34 C14 24 27 21 41 22 C54 23 63 30 60 39 C58 46 46 48 33 48 C20 48 13 43 14 34 Z"
+            fill={palette.body}
+            stroke="#0f172a"
+            strokeWidth="2"
+          />
+          {/* بطن البطة الفاتح */}
+          <path d="M24 39 C30 43 44 43 52 38 C45 45 30 46 24 39 Z" fill={palette.belly} opacity="0.7" />
+          {/* الجناح المتحرك */}
+          <motion.path
+            animate={hitState === 'none' ? { rotate: [0, -9, 3, 0] } : { rotate: 0 }}
+            transition={{ duration: 0.7, repeat: Infinity }}
+            style={{ transformOrigin: '32px 32px' }}
+            d="M24 31 C31 26 43 29 46 36 C40 41 28 40 24 31 Z"
+            fill={palette.wing}
+            stroke="#0f172a"
+            strokeWidth="1.5"
+          />
+          {/* الرأس */}
+          <circle cx="56" cy="19" r="11" fill={palette.body} stroke="#0f172a" strokeWidth="2" />
+          {/* طوق العنق */}
+          <path d="M46 25 Q55 29 63 25" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.75" />
+          {/* العين */}
+          <circle cx="60" cy="17" r="2.4" fill="#0f172a" />
+          <circle cx="60.8" cy="16.2" r="0.8" fill="#ffffff" />
+          {/* المنقار */}
+          <path d="M65 18 L79 21 L65 25 Z" fill="#f97316" stroke="#0f172a" strokeWidth="1.5" />
+        </svg>
+      </div>
     </motion.div>
   );
 };
@@ -169,14 +217,37 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
   onBack,
   backLabel = 'خريطة المراحل',
   stageNumber = 2,
+  initialTrack = 'mul_div',
   onStageComplete,
   onNextStage
 }) => {
   const [phase, setPhase] = useState<'setup' | 'playing' | 'finished'>('setup');
   const [soundOn, setSoundOn] = useState<boolean>(true);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    sounds.playTap();
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // ignore if fullscreen blocked in iframe
+    }
+  };
   const [studentName, setStudentName] = useState<string>('بطل الرماية');
+  const [mathTrack, setMathTrack] = useState<MathTrack>(initialTrack);
   const [selectedTables, setSelectedTables] = useState<number[]>([2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  const [opMode, setOpMode] = useState<OpMode>('mixed');
+  const [opMode, setOpMode] = useState<MulDivOpMode>('mixed');
+  const [addSubConfig, setAddSubConfig] = useState<AddSubConfig>(DEFAULT_ADD_SUB_CONFIG);
   const [questionCount, setQuestionCount] = useState<number>(12);
   const [duckSpeed, setDuckSpeed] = useState<DuckSpeed>('medium');
 
@@ -190,9 +261,16 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
   const [elapsedSec, setElapsedSec] = useState<number>(0);
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; text: string } | null>(null);
   const [mistakes, setMistakes] = useState<MistakeLog[]>([]);
+  const [splashes, setSplashes] = useState<HitSplash[]>([]);
+  const [reticlePos, setReticlePos] = useState<{ x: number; y: number; visible: boolean }>({
+    x: 50,
+    y: 50,
+    visible: false
+  });
 
   const lockedRef = useRef<boolean>(false);
   const startTimeRef = useRef<number>(Date.now());
+  const pondRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     sounds.enabled = soundOn;
@@ -200,71 +278,12 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
 
   const buildQuestions = useCallback(
     (count: number): DuckQuestion[] => {
-      const valid = selectedTables.length > 0 ? selectedTables : [2, 3, 4, 5, 6, 7, 8, 9, 10];
-      const pool: Array<{ a: number; b: number; op: '×' | '÷'; answer: number }> = [];
-
-      for (const table of valid) {
-        for (let f = 1; f <= 12; f++) {
-          if (opMode === 'multi' || opMode === 'mixed') {
-            pool.push({ a: table, b: f, op: '×', answer: table * f });
-          }
-          if (opMode === 'divi' || opMode === 'mixed') {
-            pool.push({ a: table * f, b: table, op: '÷', answer: f });
-          }
-        }
+      if (mathTrack === 'add_sub') {
+        return generateAddSubQuestions(addSubConfig, count, 4);
       }
-
-      const shuffle = <T,>(arr: T[]): T[] => {
-        const copy = [...arr];
-        for (let i = copy.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [copy[i], copy[j]] = [copy[j], copy[i]];
-        }
-        return copy;
-      };
-
-      const chosen: Array<{ a: number; b: number; op: '×' | '÷'; answer: number }> = [];
-      while (chosen.length < count) {
-        for (const item of shuffle(pool)) {
-          chosen.push(item);
-          if (chosen.length >= count) break;
-        }
-      }
-
-      return chosen.map(item => {
-        const opts = new Set<number>([item.answer]);
-        const distractors = [
-          item.answer + 1,
-          item.answer - 1,
-          item.answer + 2,
-          item.answer - 2,
-          item.op === '×' ? item.answer + item.a : item.b + 1,
-          item.op === '×' ? item.answer - item.a : item.b - 1,
-          item.answer + 3,
-          item.answer + 4
-        ].filter(x => x > 0 && x !== item.answer);
-        distractors.sort(() => Math.random() - 0.5);
-        for (const d of distractors) {
-          opts.add(d);
-          if (opts.size >= 4) break;
-        }
-        let fb = 1;
-        while (opts.size < 4) {
-          if (fb !== item.answer) opts.add(fb);
-          fb++;
-        }
-
-        return {
-          a: item.a,
-          b: item.b,
-          op: item.op,
-          answer: item.answer,
-          text: `${toHindi(item.a)} ${item.op} ${toHindi(item.b)}`,
-          options: Array.from(opts).sort(() => Math.random() - 0.5)
-        };
-      });
+      return generateMulDivQuestions(selectedTables, opMode, count, 4, 12);
     },
-    [selectedTables, opMode]
+    [mathTrack, addSubConfig, selectedTables, opMode]
   );
 
   const spawnDucksForQuestion = useCallback(
@@ -371,7 +390,10 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
       )
     );
 
+    const splashId = `${target.id}-${Date.now()}`;
+    const targetY = 14 + target.lane * 18;
     let nextCorrect = correctCount;
+
     if (isHit) {
       nextCorrect = correctCount + 1;
       const newStreak = streak + 1;
@@ -379,6 +401,16 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
       setScore(prev => prev + bonus);
       setCorrectCount(nextCorrect);
       setStreak(newStreak);
+      setSplashes(prev => [
+        ...prev,
+        {
+          id: splashId,
+          x: target.x,
+          y: targetY,
+          isHit: true,
+          label: `+${toHindi(bonus)} 🎯`
+        }
+      ]);
       setFeedback({
         type: 'correct',
         text: newStreak >= 3 ? `إصابة متقنة! تتابع ${toHindi(newStreak)} 🔥` : 'أصبت الهدف! 🎯'
@@ -389,12 +421,26 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
       setWrongCount(prev => prev + 1);
       setStreak(0);
       setMistakes(prev => [...prev, { question: currentQ.text, correctAnswer: currentQ.answer }]);
+      setSplashes(prev => [
+        ...prev,
+        {
+          id: splashId,
+          x: target.x,
+          y: targetY,
+          isHit: false,
+          label: '✕ خطأ'
+        }
+      ]);
       setFeedback({
         type: 'wrong',
         text: `بطة خاطئة! الصحيح: ${currentQ.text} = ${toHindi(currentQ.answer)}`
       });
       sounds.playWrong();
     }
+
+    setTimeout(() => {
+      setSplashes(prev => prev.filter(s => s.id !== splashId));
+    }, 650);
 
     setTimeout(() => {
       const nextIdx = currentIndex + 1;
@@ -414,9 +460,13 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
   const earnedStars = accuracy >= 85 ? 3 : accuracy >= 60 ? 2 : 1;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl">
+    <div
+      className={`${
+        phase === 'playing' ? 'h-dvh max-h-dvh overflow-hidden' : 'min-h-screen'
+      } bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl`}
+    >
       {/* الشريط العلوي */}
-      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2.5 px-4 md:px-8 flex items-center justify-between gap-2">
+      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2 px-4 md:px-6 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -424,12 +474,12 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
               sounds.playTap();
               onBack();
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowRight className="w-3.5 h-3.5" />
             <span>{backLabel}</span>
           </button>
-          <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif]">
+          <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
             المرحلة {toHindi(stageNumber)}: 🦆 صياد البط
           </h2>
         </div>
@@ -442,12 +492,20 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
                 sounds.playTap();
                 setPhase('setup');
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Settings className="w-3.5 h-3.5 text-amber-400" />
               <span className="hidden sm:inline">الإعدادات</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4 text-cyan-400" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
           <button
             type="button"
             onClick={() => setSoundOn(!soundOn)}
@@ -459,7 +517,13 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center p-3 sm:p-5 max-w-5xl mx-auto w-full my-auto">
+      <main
+        className={`flex-1 min-h-0 flex flex-col items-center mx-auto w-full ${
+          phase === 'playing'
+            ? 'justify-stretch p-2 sm:p-3 max-w-6xl'
+            : 'justify-center p-3 sm:p-5 max-w-5xl my-auto'
+        }`}
+      >
         {/* ١. إعداد لعبة صياد البط */}
         {phase === 'setup' && (
           <motion.div
@@ -476,52 +540,26 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
               </h1>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch">
-              <div className="bg-slate-950/70 px-3 py-2 rounded-xl border border-slate-800 flex items-center gap-2">
-                <label className="text-[11px] font-black text-amber-400 whitespace-nowrap shrink-0">الاسم:</label>
-                <input
-                  type="text"
-                  value={studentName}
-                  onChange={e => setStudentName(e.target.value)}
-                  placeholder="الاسم..."
-                  className="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-cyan-400"
-                />
-              </div>
-
-              <div className="bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black text-amber-400 shrink-0">النوع:</span>
-                <div className="grid grid-cols-3 gap-1 flex-1">
-                  {[
-                    { id: 'multi', label: 'ضرب ×' },
-                    { id: 'divi', label: 'قسمة ÷' },
-                    { id: 'mixed', label: 'مختلط' }
-                  ].map(m => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => {
-                        sounds.playTap();
-                        setOpMode(m.id as OpMode);
-                      }}
-                      className={`py-1.5 rounded-lg text-[11px] font-black border cursor-pointer ${
-                        opMode === m.id
-                          ? 'bg-cyan-500 text-slate-950 border-cyan-400'
-                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            <div className="bg-slate-950/70 px-3 py-2 rounded-xl border border-slate-800 flex items-center gap-2">
+              <label className="text-[11px] font-black text-amber-400 whitespace-nowrap shrink-0">اسم الصياد:</label>
+              <input
+                type="text"
+                value={studentName}
+                onChange={e => setStudentName(e.target.value)}
+                placeholder="الاسم..."
+                className="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-cyan-400"
+              />
             </div>
 
-            {/* الجداول المختصرة */}
-            <CompactTableSelector
+            <MathTopicSetup
+              mathTrack={mathTrack}
+              onChangeTrack={setMathTrack}
+              mulDivOp={opMode}
+              onChangeMulDivOp={setOpMode}
               selectedTables={selectedTables}
-              onChange={setSelectedTables}
-              minTable={1}
-              label="الجداول"
+              onChangeTables={setSelectedTables}
+              addSubConfig={addSubConfig}
+              onChangeAddSubConfig={setAddSubConfig}
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -589,11 +627,11 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
           </motion.div>
         )}
 
-        {/* ٢. ساحة البحيرة النشطة */}
+        {/* ٢. ساحة البحيرة الاحترافية */}
         {phase === 'playing' && currentQ && (
-          <div className="w-full space-y-3">
-            {/* شريط الحالة والمسألة */}
-            <div className="bg-slate-900/95 border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+          <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
+            {/* شريط الحالة المدمج */}
+            <div className="bg-slate-900/95 border border-slate-800 rounded-2xl px-4 py-1.5 flex flex-wrap items-center justify-between gap-3 shadow-lg shrink-0">
               <div className="flex items-center gap-3 text-xs font-black">
                 <span className="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-2.5 py-1 rounded-xl font-mono">
                   السؤال {toHindi(currentIndex + 1)} / {toHindi(questions.length)}
@@ -605,7 +643,7 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
                 {streak > 1 && (
                   <span className="text-orange-400 flex items-center gap-1">
                     <Flame className="w-4 h-4 fill-current" />
-                    <span>{toHindi(streak)}</span>
+                    <span>تتابع ×{toHindi(streak)}</span>
                   </span>
                 )}
               </div>
@@ -616,21 +654,89 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
               </div>
             </div>
 
-            {/* بحيرة البط التفاعلية */}
+            {/* بحيرة البط التفاعلية بطبقات السماء والجبال والقصب والمياه */}
             <div
+              ref={pondRef}
               dir="ltr"
-              className="relative w-full h-[360px] sm:h-[420px] rounded-3xl overflow-hidden border-2 border-cyan-500/40 shadow-2xl bg-gradient-to-b from-sky-900 via-cyan-900 to-slate-950 select-none"
+              onMouseMove={e => {
+                if (!pondRef.current) return;
+                const rect = pondRef.current.getBoundingClientRect();
+                const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+                const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+                setReticlePos({ x: xPct, y: yPct, visible: true });
+              }}
+              onMouseLeave={() => setReticlePos(prev => ({ ...prev, visible: false }))}
+              className="relative w-full flex-1 min-h-[240px] rounded-3xl overflow-hidden border-2 border-cyan-500/45 shadow-2xl bg-slate-950 select-none cursor-crosshair"
             >
-              {/* سماء مصغرة وأشعة فوق البحيرة */}
-              <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-sky-400/20 to-transparent pointer-events-none" />
-              {/* مسارات مائية */}
-              {[0, 1, 2, 3].map(lane => (
-                <div
-                  key={lane}
-                  style={{ top: `${14 + lane * 21}%` }}
-                  className="absolute inset-x-0 h-[1px] bg-cyan-300/15 pointer-events-none"
+              {/* طبقة السماء المتدرجة والقمر */}
+              <div className="absolute inset-x-0 top-0 h-[34%] bg-gradient-to-b from-indigo-950 via-sky-900 to-cyan-800/70 pointer-events-none">
+                <div className="absolute top-4 right-12 w-12 h-12 rounded-full bg-amber-100/90 shadow-[0_0_32px_rgba(254,243,199,0.55)]" />
+                {/* غيوم عائمة */}
+                <motion.div
+                  animate={{ x: [0, 30, 0] }}
+                  transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute top-5 left-12 w-28 h-7 rounded-full bg-white/10 blur-[1px]"
                 />
-              ))}
+                <motion.div
+                  animate={{ x: [0, -24, 0] }}
+                  transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute top-11 left-[42%] w-36 h-8 rounded-full bg-white/10 blur-[1px]"
+                />
+                {/* سلسلة جبال وغابة صنوبر عند خط الأفق */}
+                <svg
+                  viewBox="0 0 1200 120"
+                  preserveAspectRatio="none"
+                  className="absolute bottom-0 inset-x-0 w-full h-14 text-slate-900/80"
+                >
+                  <path
+                    d="M0 120 L0 85 L120 40 L250 90 L410 30 L570 85 L720 45 L890 88 L1040 35 L1200 78 L1200 120 Z"
+                    fill="currentColor"
+                  />
+                  <path
+                    d="M0 120 L0 95 L180 68 L360 98 L540 62 L760 96 L960 66 L1200 92 L1200 120 Z"
+                    fill="#083344"
+                    opacity="0.75"
+                  />
+                </svg>
+              </div>
+
+              {/* طبقة المياه المتموجة */}
+              <div className="absolute inset-x-0 bottom-0 h-[66%] bg-gradient-to-b from-cyan-800/80 via-cyan-950 to-slate-950 pointer-events-none">
+                {/* انعكاس ضوء القمر على الماء */}
+                <div className="absolute top-2 right-12 w-16 h-full bg-gradient-to-b from-amber-100/10 to-transparent blur-md" />
+                {/* مسارات مائية متحركة */}
+                {[0, 1, 2, 3].map(lane => (
+                  <motion.div
+                    key={lane}
+                    animate={{ backgroundPositionX: lane % 2 === 0 ? ['0px', '80px'] : ['80px', '0px'] }}
+                    transition={{ duration: 8 + lane * 2, repeat: Infinity, ease: 'linear' }}
+                    style={{
+                      top: `${16 + lane * 22}%`,
+                      backgroundImage:
+                        'repeating-linear-gradient(90deg, transparent 0 32px, rgba(165,243,252,0.18) 32px 64px)'
+                    }}
+                    className="absolute inset-x-0 h-[2px] opacity-65"
+                  />
+                ))}
+              </div>
+
+              {/* أعشاب وقصب الشاطئ في الزوايا السفلية */}
+              <svg
+                viewBox="0 0 120 80"
+                className="absolute bottom-0 left-0 w-24 h-16 text-emerald-950/90 pointer-events-none z-10"
+              >
+                <path d="M5 80 Q15 30 8 10 Q22 40 24 80 Z" fill="currentColor" />
+                <path d="M26 80 Q38 22 44 8 Q44 45 48 80 Z" fill="#064e3b" />
+                <path d="M48 80 Q62 35 66 20 Q65 55 68 80 Z" fill="currentColor" />
+              </svg>
+              <svg
+                viewBox="0 0 120 80"
+                className="absolute bottom-0 right-0 w-24 h-16 text-emerald-950/90 pointer-events-none z-10 scale-x-[-1]"
+              >
+                <path d="M5 80 Q15 30 8 10 Q22 40 24 80 Z" fill="currentColor" />
+                <path d="M26 80 Q38 22 44 8 Q44 45 48 80 Z" fill="#064e3b" />
+                <path d="M48 80 Q62 35 66 20 Q65 55 68 80 Z" fill="currentColor" />
+              </svg>
 
               {/* البطات المتحركة */}
               {ducks.map(duck => (
@@ -640,9 +746,9 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
                   onClick={() => handleShootDuck(duck)}
                   style={{
                     left: `${duck.x}%`,
-                    top: `${10 + duck.lane * 20}%`
+                    top: `${22 + duck.lane * 17}%`
                   }}
-                  className="absolute -translate-x-1/2 cursor-crosshair focus:outline-none p-1"
+                  className="absolute -translate-x-1/2 cursor-crosshair focus:outline-none p-1 z-20"
                 >
                   <CartoonDuck
                     color={duck.color}
@@ -653,6 +759,46 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
                 </button>
               ))}
 
+              {/* مؤثرات تناثر المياه والنقاط الطائرة عند الإصابة */}
+              <AnimatePresence>
+                {splashes.map(sp => (
+                  <motion.div
+                    key={sp.id}
+                    initial={{ opacity: 1, scale: 0.6, y: 0 }}
+                    animate={{ opacity: 0, scale: 1.35, y: -38 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.6 }}
+                    style={{ left: `${sp.x}%`, top: `${sp.y + 12}%` }}
+                    className="absolute -translate-x-1/2 pointer-events-none z-30 flex flex-col items-center"
+                  >
+                    <div
+                      className={`px-2.5 py-1 rounded-xl font-mono font-black text-base shadow-xl border ${
+                        sp.isHit
+                          ? 'bg-emerald-400 text-slate-950 border-white'
+                          : 'bg-rose-600 text-white border-rose-200'
+                      }`}
+                    >
+                      {sp.label}
+                    </div>
+                    {sp.isHit && (
+                      <div className="w-12 h-4 mt-1 rounded-full border-2 border-cyan-200/80 animate-ping" />
+                    )}
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+
+              {/* منظار التصويب التفاعلي التابع للمؤشر */}
+              {reticlePos.visible && (
+                <div
+                  style={{ left: `${reticlePos.x}%`, top: `${reticlePos.y}%` }}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-30 hidden sm:flex items-center justify-center"
+                >
+                  <div className="w-11 h-11 rounded-full border-2 border-amber-300/75 shadow-[0_0_12px_rgba(251,191,36,0.45)] flex items-center justify-center">
+                    <div className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                  </div>
+                </div>
+              )}
+
               {/* تنبيه الإصابة */}
               <AnimatePresence>
                 {feedback && (
@@ -661,7 +807,7 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     dir="rtl"
-                    className={`absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-xl text-xs font-black border shadow-lg flex items-center gap-1.5 z-20 ${
+                    className={`absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-xl text-xs font-black border shadow-xl flex items-center gap-1.5 z-40 ${
                       feedback.type === 'correct'
                         ? 'bg-emerald-500 text-slate-950 border-emerald-200'
                         : 'bg-rose-600 text-white border-rose-300'
@@ -678,12 +824,10 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
               </AnimatePresence>
             </div>
 
-            {/* لوحة السؤال المستهدف أسفل البحيرة بوضوح عالٍ */}
-            <div className="bg-slate-900 border-2 border-amber-500/40 rounded-3xl py-3.5 px-6 text-center shadow-xl">
-              <span className="text-[11px] font-bold text-slate-400 block mb-1">
-                اضغط على البطة التي تحمل ناتج:
-              </span>
-              <div className="text-4xl sm:text-5xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-3">
+            {/* لوحة السؤال المستهدف أسفل البحيرة بوضوح عالٍ ومضغوطة */}
+            <div className="bg-slate-900 border-2 border-amber-500/40 rounded-2xl py-2 px-5 text-center shadow-xl flex flex-wrap items-center justify-center gap-3 shrink-0">
+              <span className="text-xs font-bold text-slate-400">صوّب على البطة ذات الناتج:</span>
+              <div className="text-3xl sm:text-4xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2.5">
                 <span>{toHindi(currentQ.a)}</span>
                 <span className="text-amber-400">{currentQ.op}</span>
                 <span>{toHindi(currentQ.b)}</span>
@@ -788,6 +932,14 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
           </motion.div>
         )}
       </main>
+
+      <footer className="py-2 text-center border-t border-slate-900 bg-slate-950/60">
+        <span className="text-[11px] text-slate-300 font-bold">
+          <span className="text-amber-400 font-black">مدارس رياض الإبداع</span>
+          <span className="mx-2 text-slate-600">•</span>
+          <span>أ/ أسامة إبراهيم</span>
+        </span>
+      </footer>
     </div>
   );
 };

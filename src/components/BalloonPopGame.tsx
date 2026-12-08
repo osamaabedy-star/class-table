@@ -9,6 +9,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Flame,
+  Maximize2,
+  Minimize2,
   Play,
   RotateCcw,
   Settings,
@@ -22,27 +24,28 @@ import {
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
 import { toHindi } from '../utils/format';
-import { CompactTableSelector } from './CompactTableSelector';
+import {
+  AddSubConfig,
+  DEFAULT_ADD_SUB_CONFIG,
+  GeneratedMathQuestion,
+  MathTrack,
+  MulDivOpMode,
+  generateAddSubQuestions,
+  generateMulDivQuestions
+} from '../utils/mathQuestions';
+import { MathTopicSetup } from './MathTopicSetup';
 
 interface BalloonPopGameProps {
   onBack: () => void;
   backLabel?: string;
   stageNumber?: number;
+  initialTrack?: MathTrack;
   onStageComplete?: (stars: number) => void;
   onNextStage?: () => void;
 }
 
-type OpMode = 'multi' | 'divi' | 'mixed';
 type FloatSpeed = 'slow' | 'medium' | 'fast';
-
-interface BalloonQuestion {
-  a: number;
-  b: number;
-  op: '×' | '÷';
-  answer: number;
-  text: string;
-  options: number[];
-}
+type BalloonQuestion = GeneratedMathQuestion;
 
 interface FloatingBalloon {
   id: string;
@@ -86,18 +89,138 @@ const playBalloonPopSound = (enabled: boolean) => {
   }
 };
 
+interface PopBurst {
+  id: string;
+  x: number;
+  y: number;
+  isRight: boolean;
+  label: string;
+  color: string;
+}
+
+const BALLOON_SVG_PALETTE: Record<
+  FloatingBalloon['theme'],
+  { light: string; main: string; dark: string; text: string; burst: string }
+> = {
+  amber: { light: '#fde68a', main: '#f59e0b', dark: '#b45309', text: '#0f172a', burst: '#fbbf24' },
+  rose: { light: '#fecdd3', main: '#f43f5e', dark: '#be123c', text: '#ffffff', burst: '#fb7185' },
+  emerald: { light: '#a7f3d0', main: '#10b981', dark: '#047857', text: '#0f172a', burst: '#34d399' },
+  indigo: { light: '#c7d2fe', main: '#6366f1', dark: '#3730a3', text: '#ffffff', burst: '#818cf8' },
+  cyan: { light: '#a5f3fc', main: '#06b6d4', dark: '#0e7490', text: '#0f172a', burst: '#22d3ee' }
+};
+
+const ProBalloonSvg: React.FC<{
+  balloon: FloatingBalloon;
+}> = ({ balloon }) => {
+  const pal = BALLOON_SVG_PALETTE[balloon.theme];
+  const gradId = `bgrad-${balloon.theme}`;
+  return (
+    <div className="relative flex flex-col items-center group select-none">
+      {/* هالة التصويب عند التحويم */}
+      <div className="absolute -inset-2 rounded-full border-2 border-dashed border-white/60 opacity-0 group-hover:opacity-100 scale-95 group-hover:scale-105 transition-all pointer-events-none" />
+      <svg
+        width="84"
+        height="116"
+        viewBox="0 0 88 122"
+        fill="none"
+        className="drop-shadow-[0_10px_14px_rgba(0,0,0,0.5)] group-hover:scale-110 transition-transform duration-150"
+      >
+        <defs>
+          <radialGradient id={gradId} cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stopColor={pal.light} />
+            <stop offset="48%" stopColor={pal.main} />
+            <stop offset="100%" stopColor={pal.dark} />
+          </radialGradient>
+        </defs>
+
+        {/* جسم البالون البيضاوي الحقيقي */}
+        <path
+          d="M44 4 C67 4 82 22 82 46 C82 70 62 86 44 92 C26 86 6 70 6 46 C6 22 21 4 44 4 Z"
+          fill={`url(#${gradId})`}
+          stroke="rgba(255,255,255,0.65)"
+          strokeWidth="2"
+        />
+
+        {/* لمعة البالون العاكسة */}
+        <ellipse
+          cx="26"
+          cy="28"
+          rx="7"
+          ry="14"
+          transform="rotate(-22 26 28)"
+          fill="rgba(255,255,255,0.42)"
+        />
+        <circle cx="20" cy="45" r="2.6" fill="rgba(255,255,255,0.35)" />
+
+        {/* عقدة البالون */}
+        <path
+          d="M39 92 L49 92 L46 98 L42 98 Z"
+          fill={pal.dark}
+          stroke="rgba(255,255,255,0.5)"
+          strokeWidth="1"
+        />
+
+        {/* خيط متموج انسيابي */}
+        <path
+          d="M44 98 Q38 106 45 113 Q50 118 42 122"
+          stroke="rgba(226,232,240,0.75)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          fill="none"
+        />
+
+        {/* الرقم الواضح داخل البالون */}
+        <text
+          x="44"
+          y="55"
+          textAnchor="middle"
+          fill={pal.text}
+          fontSize={balloon.value >= 1000 ? 17 : balloon.value >= 100 ? 20 : 24}
+          fontWeight="900"
+          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+        >
+          {toHindi(balloon.value)}
+        </text>
+      </svg>
+    </div>
+  );
+};
+
 export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
   onBack,
   backLabel = 'خريطة المراحل',
   stageNumber = 3,
+  initialTrack = 'mul_div',
   onStageComplete,
   onNextStage
 }) => {
   const [phase, setPhase] = useState<'setup' | 'playing' | 'finished'>('setup');
   const [soundOn, setSoundOn] = useState<boolean>(true);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    sounds.playTap();
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // ignore if fullscreen blocked in iframe
+    }
+  };
   const [studentName, setStudentName] = useState<string>('نجم السماء');
+  const [mathTrack, setMathTrack] = useState<MathTrack>(initialTrack);
   const [selectedTables, setSelectedTables] = useState<number[]>([2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  const [opMode, setOpMode] = useState<OpMode>('mixed');
+  const [opMode, setOpMode] = useState<MulDivOpMode>('mixed');
+  const [addSubConfig, setAddSubConfig] = useState<AddSubConfig>(DEFAULT_ADD_SUB_CONFIG);
   const [questionCount, setQuestionCount] = useState<number>(12);
   const [floatSpeed, setFloatSpeed] = useState<FloatSpeed>('medium');
 
@@ -111,6 +234,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
   const [elapsedSec, setElapsedSec] = useState<number>(0);
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; text: string } | null>(null);
   const [mistakes, setMistakes] = useState<MistakeLog[]>([]);
+  const [bursts, setBursts] = useState<PopBurst[]>([]);
 
   const lockedRef = useRef<boolean>(false);
   const startedAtRef = useRef<number>(Date.now());
@@ -121,71 +245,12 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
 
   const buildQuestions = useCallback(
     (count: number): BalloonQuestion[] => {
-      const valid = selectedTables.length > 0 ? selectedTables : [2, 3, 4, 5, 6, 7, 8, 9, 10];
-      const pool: Array<{ a: number; b: number; op: '×' | '÷'; answer: number }> = [];
-
-      for (const table of valid) {
-        for (let f = 1; f <= 12; f++) {
-          if (opMode === 'multi' || opMode === 'mixed') {
-            pool.push({ a: table, b: f, op: '×', answer: table * f });
-          }
-          if (opMode === 'divi' || opMode === 'mixed') {
-            pool.push({ a: table * f, b: table, op: '÷', answer: f });
-          }
-        }
+      if (mathTrack === 'add_sub') {
+        return generateAddSubQuestions(addSubConfig, count, 5);
       }
-
-      const shuffle = <T,>(arr: T[]): T[] => {
-        const copy = [...arr];
-        for (let i = copy.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [copy[i], copy[j]] = [copy[j], copy[i]];
-        }
-        return copy;
-      };
-
-      const chosen: Array<{ a: number; b: number; op: '×' | '÷'; answer: number }> = [];
-      while (chosen.length < count) {
-        for (const item of shuffle(pool)) {
-          chosen.push(item);
-          if (chosen.length >= count) break;
-        }
-      }
-
-      return chosen.map(item => {
-        const opts = new Set<number>([item.answer]);
-        const candidates = [
-          item.answer + 1,
-          item.answer - 1,
-          item.answer + 2,
-          item.answer - 2,
-          item.op === '×' ? item.answer + item.a : item.b + 1,
-          item.op === '×' ? item.answer - item.a : item.b - 1,
-          item.answer + 4,
-          item.answer + 5
-        ].filter(x => x > 0 && x !== item.answer);
-        candidates.sort(() => Math.random() - 0.5);
-        for (const c of candidates) {
-          opts.add(c);
-          if (opts.size >= 5) break;
-        }
-        let fb = 1;
-        while (opts.size < 5) {
-          if (fb !== item.answer) opts.add(fb);
-          fb++;
-        }
-
-        return {
-          a: item.a,
-          b: item.b,
-          op: item.op,
-          answer: item.answer,
-          text: `${toHindi(item.a)} ${item.op} ${toHindi(item.b)}`,
-          options: Array.from(opts).sort(() => Math.random() - 0.5)
-        };
-      });
+      return generateMulDivQuestions(selectedTables, opMode, count, 5, 12);
     },
-    [selectedTables, opMode]
+    [mathTrack, addSubConfig, selectedTables, opMode]
   );
 
   const spawnBalloons = useCallback(
@@ -288,13 +353,28 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
       )
     );
 
+    const burstId = `${balloon.id}-${Date.now()}`;
+    const burstColor = BALLOON_SVG_PALETTE[balloon.theme].burst;
     let nextCorrect = correctCount;
+
     if (isRight) {
       nextCorrect = correctCount + 1;
       const newStreak = streak + 1;
-      setScore(prev => prev + (newStreak >= 3 ? 15 : 10));
+      const bonus = newStreak >= 3 ? 15 : 10;
+      setScore(prev => prev + bonus);
       setCorrectCount(nextCorrect);
       setStreak(newStreak);
+      setBursts(prev => [
+        ...prev,
+        {
+          id: burstId,
+          x: balloon.x,
+          y: balloon.y,
+          isRight: true,
+          label: `+${toHindi(bonus)} 🎈`,
+          color: burstColor
+        }
+      ]);
       setFeedback({
         type: 'correct',
         text: newStreak >= 3 ? `ممتاز! تفجير متسلسل ×${toHindi(newStreak)} 🎈` : 'بالون صحيح! 🎉'
@@ -305,12 +385,27 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
       setWrongCount(prev => prev + 1);
       setStreak(0);
       setMistakes(prev => [...prev, { question: currentQ.text, correctAnswer: currentQ.answer }]);
+      setBursts(prev => [
+        ...prev,
+        {
+          id: burstId,
+          x: balloon.x,
+          y: balloon.y,
+          isRight: false,
+          label: '✕ خطأ',
+          color: '#f43f5e'
+        }
+      ]);
       setFeedback({
         type: 'wrong',
         text: `بالون خاطئ! الإجابة: ${currentQ.text} = ${toHindi(currentQ.answer)}`
       });
       sounds.playWrong();
     }
+
+    setTimeout(() => {
+      setBursts(prev => prev.filter(item => item.id !== burstId));
+    }, 620);
 
     setTimeout(() => {
       const nextIdx = currentIndex + 1;
@@ -329,17 +424,13 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
   const accuracy = questions.length > 0 ? Math.round((correctCount / questions.length) * 100) : 0;
   const earnedStars = accuracy >= 85 ? 3 : accuracy >= 60 ? 2 : 1;
 
-  const themeColors: Record<FloatingBalloon['theme'], { grad: string; border: string }> = {
-    amber: { grad: 'from-amber-400 to-orange-500 text-slate-950', border: 'border-amber-200' },
-    rose: { grad: 'from-rose-400 to-pink-600 text-white', border: 'border-rose-200' },
-    emerald: { grad: 'from-emerald-400 to-teal-600 text-slate-950', border: 'border-emerald-200' },
-    indigo: { grad: 'from-indigo-400 to-violet-600 text-white', border: 'border-indigo-200' },
-    cyan: { grad: 'from-cyan-400 to-sky-600 text-slate-950', border: 'border-cyan-200' }
-  };
-
   return (
-    <div className="min-h-screen bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl">
-      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2.5 px-4 md:px-8 flex items-center justify-between gap-2">
+    <div
+      className={`${
+        phase === 'playing' ? 'h-dvh max-h-dvh overflow-hidden' : 'min-h-screen'
+      } bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl`}
+    >
+      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2 px-4 md:px-6 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -347,12 +438,12 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
               sounds.playTap();
               onBack();
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowRight className="w-3.5 h-3.5" />
             <span>{backLabel}</span>
           </button>
-          <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif]">
+          <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
             المرحلة {toHindi(stageNumber)}: 🎈 تفجير البالونات
           </h2>
         </div>
@@ -365,12 +456,20 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
                 sounds.playTap();
                 setPhase('setup');
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Settings className="w-3.5 h-3.5 text-amber-400" />
               <span className="hidden sm:inline">الإعدادات</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4 text-cyan-400" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
           <button
             type="button"
             onClick={() => setSoundOn(!soundOn)}
@@ -381,7 +480,13 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center p-3 sm:p-5 max-w-5xl mx-auto w-full my-auto">
+      <main
+        className={`flex-1 min-h-0 flex flex-col items-center mx-auto w-full ${
+          phase === 'playing'
+            ? 'justify-stretch p-2 sm:p-3 max-w-6xl'
+            : 'justify-center p-3 sm:p-5 max-w-5xl my-auto'
+        }`}
+      >
         {phase === 'setup' && (
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
@@ -397,51 +502,26 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
               </h1>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch">
-              <div className="bg-slate-950/70 px-3 py-2 rounded-xl border border-slate-800 flex items-center gap-2">
-                <label className="text-[11px] font-black text-amber-400 whitespace-nowrap shrink-0">الاسم:</label>
-                <input
-                  type="text"
-                  value={studentName}
-                  onChange={e => setStudentName(e.target.value)}
-                  placeholder="الاسم..."
-                  className="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div className="bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black text-amber-400 shrink-0">النوع:</span>
-                <div className="grid grid-cols-3 gap-1 flex-1">
-                  {[
-                    { id: 'multi', label: 'ضرب ×' },
-                    { id: 'divi', label: 'قسمة ÷' },
-                    { id: 'mixed', label: 'مختلط' }
-                  ].map(m => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => {
-                        sounds.playTap();
-                        setOpMode(m.id as OpMode);
-                      }}
-                      className={`py-1.5 rounded-lg text-[11px] font-black border cursor-pointer ${
-                        opMode === m.id
-                          ? 'bg-rose-500 text-white border-rose-400'
-                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            <div className="bg-slate-950/70 px-3 py-2 rounded-xl border border-slate-800 flex items-center gap-2">
+              <label className="text-[11px] font-black text-amber-400 whitespace-nowrap shrink-0">الاسم:</label>
+              <input
+                type="text"
+                value={studentName}
+                onChange={e => setStudentName(e.target.value)}
+                placeholder="الاسم..."
+                className="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-amber-400"
+              />
             </div>
 
-            <CompactTableSelector
+            <MathTopicSetup
+              mathTrack={mathTrack}
+              onChangeTrack={setMathTrack}
+              mulDivOp={opMode}
+              onChangeMulDivOp={setOpMode}
               selectedTables={selectedTables}
-              onChange={setSelectedTables}
-              minTable={1}
-              label="الجداول"
+              onChangeTables={setSelectedTables}
+              addSubConfig={addSubConfig}
+              onChangeAddSubConfig={setAddSubConfig}
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -510,9 +590,9 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
         )}
 
         {phase === 'playing' && currentQ && (
-          <div className="w-full space-y-3">
+          <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
             {/* شريط المعلومات */}
-            <div className="bg-slate-900/95 border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-slate-900/95 border border-slate-800 rounded-2xl px-4 py-1.5 flex flex-wrap items-center justify-between gap-3 shadow-lg shrink-0">
               <div className="flex items-center gap-3 text-xs font-black">
                 <span className="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2.5 py-1 rounded-xl font-mono">
                   السؤال {toHindi(currentIndex + 1)} / {toHindi(questions.length)}
@@ -524,7 +604,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
                 {streak > 1 && (
                   <span className="text-orange-400 flex items-center gap-1">
                     <Flame className="w-4 h-4 fill-current" />
-                    <span>{toHindi(streak)}</span>
+                    <span>تتابع ×{toHindi(streak)}</span>
                   </span>
                 )}
               </div>
@@ -535,9 +615,10 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
               </div>
             </div>
 
-            {/* السؤال الرئيسي في أعلى السماء */}
-            <div className="bg-slate-900 border-2 border-amber-500/40 rounded-3xl py-3 px-6 text-center shadow-xl">
-              <div className="text-4xl sm:text-5xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-3">
+            {/* لوحة السؤال المضغوطة الواضحة */}
+            <div className="bg-slate-900 border-2 border-amber-500/40 rounded-2xl py-2 px-5 text-center shadow-xl flex flex-wrap items-center justify-center gap-3 shrink-0">
+              <span className="text-xs font-bold text-slate-400">فجّر البالون الذي يحمل ناتج:</span>
+              <div className="text-3xl sm:text-4xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2.5">
                 <span>{toHindi(currentQ.a)}</span>
                 <span className="text-amber-400">{currentQ.op}</span>
                 <span>{toHindi(currentQ.b)}</span>
@@ -546,17 +627,56 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
               </div>
             </div>
 
-            {/* ساحة السماء والبالونات */}
+            {/* ساحة السماء الاحترافية مع النجوم والغيوم المتحركة والجبال */}
             <div
               dir="ltr"
-              className="relative w-full h-[360px] sm:h-[420px] rounded-3xl overflow-hidden border-2 border-indigo-500/35 shadow-2xl bg-gradient-to-b from-slate-900 via-sky-950 to-indigo-950 select-none"
+              className="relative w-full flex-1 min-h-[240px] rounded-3xl overflow-hidden border-2 border-indigo-500/40 shadow-2xl bg-gradient-to-b from-slate-950 via-indigo-950 to-sky-900 select-none"
             >
-              {/* سحب خلفية ناعمة */}
-              <div className="absolute top-8 left-10 w-28 h-8 bg-white/10 rounded-full blur-sm pointer-events-none" />
-              <div className="absolute top-24 right-14 w-36 h-10 bg-white/10 rounded-full blur-sm pointer-events-none" />
+              {/* نجوم السماء المتلألئة */}
+              <div
+                className="absolute inset-0 opacity-45 pointer-events-none"
+                style={{
+                  backgroundImage:
+                    'radial-gradient(1.5px 1.5px at 14% 18%, #ffffff, transparent), radial-gradient(1.5px 1.5px at 38% 12%, #fde68a, transparent), radial-gradient(2px 2px at 64% 22%, #ffffff, transparent), radial-gradient(1.5px 1.5px at 85% 14%, #bae6fd, transparent), radial-gradient(1.5px 1.5px at 26% 36%, #ffffff, transparent)',
+                  backgroundSize: '360px 260px'
+                }}
+              />
 
+              {/* هالة ضوئية دافئة */}
+              <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-72 h-32 bg-amber-300/10 blur-3xl rounded-full pointer-events-none" />
+
+              {/* غيوم عائمة متعددة الطبقات */}
+              <motion.svg
+                animate={{ x: [-15, 25, -15] }}
+                transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+                viewBox="0 0 180 60"
+                className="absolute top-6 left-8 w-36 text-white/15 pointer-events-none"
+              >
+                <path d="M20 48 Q12 32 32 28 Q42 8 68 18 Q94 6 112 24 Q138 22 146 42 Q156 50 138 52 L28 52 Z" fill="currentColor" />
+              </motion.svg>
+              <motion.svg
+                animate={{ x: [18, -22, 18] }}
+                transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+                viewBox="0 0 180 60"
+                className="absolute top-20 right-10 w-44 text-white/10 pointer-events-none"
+              >
+                <path d="M20 48 Q12 32 32 28 Q42 8 68 18 Q94 6 112 24 Q138 22 146 42 Q156 50 138 52 L28 52 Z" fill="currentColor" />
+              </motion.svg>
+
+              {/* أفق الجبال البعيدة في أسفل السماء */}
+              <svg
+                viewBox="0 0 1200 110"
+                preserveAspectRatio="none"
+                className="absolute bottom-0 inset-x-0 w-full h-16 text-slate-950/75 pointer-events-none"
+              >
+                <path
+                  d="M0 110 L0 70 L160 32 L340 78 L520 26 L700 72 L890 34 L1060 76 L1200 45 L1200 110 Z"
+                  fill="currentColor"
+                />
+              </svg>
+
+              {/* البالونات SVG الاحترافية */}
               {balloons.map(b => {
-                const style = themeColors[b.theme];
                 const swayX = Math.sin(b.swayPhase) * 2.2;
                 return (
                   <motion.button
@@ -565,34 +685,53 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
                     onClick={() => handlePopBalloon(b)}
                     animate={
                       b.state === 'popped'
-                        ? { scale: [1, 1.4, 0], opacity: [1, 1, 0] }
+                        ? { scale: [1, 1.45, 0], opacity: [1, 1, 0] }
                         : b.state === 'wrong'
                         ? { x: [0, -8, 8, -5, 5, 0] }
                         : {}
                     }
-                    transition={{ duration: 0.3 }}
+                    transition={{ duration: 0.28 }}
                     style={{
                       left: `${b.x + swayX}%`,
                       top: `${b.y}%`
                     }}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer group focus:outline-none"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer focus:outline-none z-20"
                   >
-                    {/* جسم البالون */}
-                    <div
-                      className={`w-16 h-20 sm:w-20 sm:h-24 rounded-full bg-gradient-to-b ${style.grad} border-2 ${style.border} shadow-2xl flex items-center justify-center relative group-hover:scale-110 transition-transform`}
-                    >
-                      {/* لمعة البالون */}
-                      <div className="absolute top-2.5 left-3 w-3 h-5 rounded-full bg-white/35 rotate-[-20deg]" />
-                      <span className="font-mono font-black text-2xl sm:text-3xl drop-shadow">
-                        {toHindi(b.value)}
-                      </span>
-                    </div>
-                    {/* عقدة وخيط البالون */}
-                    <div className="w-2.5 h-2 bg-amber-300/80 -mt-0.5 rounded-b-sm" />
-                    <div className="w-0.5 h-8 bg-slate-300/50" />
+                    <ProBalloonSvg balloon={b} />
                   </motion.button>
                 );
               })}
+
+              {/* انفجار نجوم البالون والنقاط الطائرة */}
+              <AnimatePresence>
+                {bursts.map(burst => (
+                  <motion.div
+                    key={burst.id}
+                    initial={{ opacity: 1, scale: 0.5, y: 0 }}
+                    animate={{ opacity: 0, scale: 1.45, y: -36 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.58 }}
+                    style={{ left: `${burst.x}%`, top: `${burst.y}%` }}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-30 flex items-center justify-center"
+                  >
+                    {burst.isRight && (
+                      <div
+                        className="absolute w-16 h-16 rounded-full border-4 animate-ping opacity-75"
+                        style={{ borderColor: burst.color }}
+                      />
+                    )}
+                    <div
+                      className={`px-3 py-1 rounded-xl font-mono font-black text-base shadow-xl border ${
+                        burst.isRight
+                          ? 'bg-emerald-400 text-slate-950 border-white'
+                          : 'bg-rose-600 text-white border-rose-200'
+                      }`}
+                    >
+                      {burst.label}
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
 
               <AnimatePresence>
                 {feedback && (
@@ -601,7 +740,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     dir="rtl"
-                    className={`absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-xl text-xs font-black border shadow-lg flex items-center gap-1.5 z-20 ${
+                    className={`absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-xl text-xs font-black border shadow-xl flex items-center gap-1.5 z-40 ${
                       feedback.type === 'correct'
                         ? 'bg-emerald-500 text-slate-950 border-emerald-200'
                         : 'bg-rose-600 text-white border-rose-300'
@@ -710,6 +849,14 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
           </motion.div>
         )}
       </main>
+
+      <footer className="py-2 text-center border-t border-slate-900 bg-slate-950/60">
+        <span className="text-[11px] text-slate-300 font-bold">
+          <span className="text-amber-400 font-black">مدارس رياض الإبداع</span>
+          <span className="mx-2 text-slate-600">•</span>
+          <span>أ/ أسامة إبراهيم</span>
+        </span>
+      </footer>
     </div>
   );
 };

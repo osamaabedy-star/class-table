@@ -55,6 +55,7 @@ import { SoloPracticeGame } from './components/SoloPracticeGame';
 import { HonorBoardModal } from './components/HonorBoardModal';
 import { CarRaceGame } from './components/CarRaceGame';
 import { GamesHub, StageId } from './components/GamesHub';
+import { MathTrack } from './utils/mathQuestions';
 import { CompactTableSelector } from './components/CompactTableSelector';
 import gamesArcadeCoverImg from './assets/images/games_arcade_hub_cover_1796542187796.jpg';
 import { getPublicUrl, copyToClipboard, getCustomBaseUrl, setCustomBaseUrl } from './utils/publicUrl';
@@ -535,8 +536,14 @@ const JoinRoomView: React.FC<JoinRoomViewProps> = ({
 // -------------------------------------------------------------
 // HELPER: DETECT GAMES-ONLY ROUTE (/games, ?mode=games, #games)
 // -------------------------------------------------------------
-function detectGamesOnlyRoute(): { gamesOnly: boolean; initialStage: StageId | null } {
-  if (typeof window === 'undefined') return { gamesOnly: false, initialStage: null };
+function detectGamesOnlyRoute(): {
+  gamesOnly: boolean;
+  initialStage: StageId | null;
+  initialTrack: MathTrack;
+} {
+  if (typeof window === 'undefined') {
+    return { gamesOnly: false, initialStage: null, initialTrack: 'mul_div' };
+  }
   try {
     const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
     const params = new URLSearchParams(window.location.search);
@@ -550,7 +557,13 @@ function detectGamesOnlyRoute(): { gamesOnly: boolean; initialStage: StageId | n
       'balloon-pop': 'balloon_pop',
       'balloon_pop': 'balloon_pop',
       'penalty-kick': 'penalty_kick',
-      'penalty_kick': 'penalty_kick'
+      'penalty_kick': 'penalty_kick',
+      'frog-hop': 'frog_hop',
+      'frog_hop': 'frog_hop',
+      'tug-war': 'tug_war',
+      'tug_war': 'tug_war',
+      'brick-breaker': 'brick_breaker',
+      'brick_breaker': 'brick_breaker'
     };
 
     const isGamesPath = path === '/games' || path.startsWith('/games/');
@@ -558,8 +571,14 @@ function detectGamesOnlyRoute(): { gamesOnly: boolean; initialStage: StageId | n
     const isGamesHash = hash === 'games' || hash.startsWith('games/');
 
     if (!isGamesPath && !isGamesQuery && !isGamesHash) {
-      return { gamesOnly: false, initialStage: null };
+      return { gamesOnly: false, initialStage: null, initialTrack: 'mul_div' };
     }
+
+    const trackParam = params.get('track')?.toLowerCase() || '';
+    const initialTrack: MathTrack =
+      trackParam === 'add_sub' || trackParam === 'add-sub' || path.includes('add-sub')
+        ? 'add_sub'
+        : 'mul_div';
 
     let stageKey = params.get('stage')?.toLowerCase() || '';
     if (!stageKey && path.startsWith('/games/')) {
@@ -571,10 +590,11 @@ function detectGamesOnlyRoute(): { gamesOnly: boolean; initialStage: StageId | n
 
     return {
       gamesOnly: true,
-      initialStage: stageMap[stageKey] || null
+      initialStage: stageMap[stageKey] || null,
+      initialTrack
     };
   } catch {
-    return { gamesOnly: false, initialStage: null };
+    return { gamesOnly: false, initialStage: null, initialTrack: 'mul_div' };
   }
 }
 
@@ -585,6 +605,7 @@ export default function App() {
   const initialGamesRoute = useRef(detectGamesOnlyRoute());
   const [gamesOnlyMode, setGamesOnlyMode] = useState<boolean>(initialGamesRoute.current.gamesOnly);
   const [initialGameStage, setInitialGameStage] = useState<StageId | null>(initialGamesRoute.current.initialStage);
+  const [initialGameTrack, setInitialGameTrack] = useState<MathTrack>(initialGamesRoute.current.initialTrack);
   const [view, setView] = useState<'home' | 'create' | 'join' | 'lobby' | 'game' | 'leaderboard' | 'direct_board' | 'admin' | 'solo_practice' | 'car_race' | 'games_hub'>(
     initialGamesRoute.current.gamesOnly ? 'games_hub' : 'home'
   );
@@ -713,6 +734,7 @@ export default function App() {
       if (route.gamesOnly) {
         setGamesOnlyMode(true);
         setInitialGameStage(route.initialStage);
+        setInitialGameTrack(route.initialTrack);
         setView('games_hub');
         return;
       }
@@ -1179,16 +1201,16 @@ export default function App() {
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-transparent" />
                 <span className="absolute bottom-1.5 right-2.5 text-[11px] font-black text-cyan-300 drop-shadow">
-                  ٤ مراحل مشوّقة 🎮
+                  قسم الجمع والطرح ➕➖ · قسم الضرب والقسمة ✖️➗
                 </span>
               </div>
 
               <div>
                 <h3 className="text-lg font-black text-white font-['El_Messiri',serif]">
-                  قسم الألعاب التفاعلية
+                  قسم الألعاب التفاعلية (٧ مراحل)
                 </h3>
                 <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
-                  مراحل متدرجة: سباق السيارات، صياد البط، البالونات، وركلات الترجيح.
+                  نفس الألعاب السبعة متاحة للضرب والقسمة وللجمع والطرح مع اختيار عدد الخانات بسهولة.
                 </p>
               </div>
             </div>
@@ -1830,6 +1852,7 @@ export default function App() {
           }}
           gamesOnly={gamesOnlyMode}
           initialStage={initialGameStage}
+          initialTrack={initialGameTrack}
         />
       )}
 
