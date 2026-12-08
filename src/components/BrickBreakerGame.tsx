@@ -1,8 +1,10 @@
 /**
  * المرحلة ٧: لعبة تدمير جدار الطوب التفاعلية
- * جدار كامل مرصوص من الطوب، كل طوبة تحمل مسألة، وعند الوقوف عليها تظهر الخيارات:
- * - الإجابة الصحيحة تحطم الطوبة وتفتح أي طوب أحمر مقفل!
- * - الإجابة الخاطئة تحول الطوبة للون الأحمر وتقفلها حتى تُحل طوبة أخرى صحيحة!
+ * جدار مرصوص بعدد الأسئلة — بدون مضرب أو كرة:
+ * - كل طوبة تحمل مسألة واضحة
+ * - عند اختيار أي طوبة تظهر خياراتها في شريط الإجابة بالأسفل (لا يغطي أي طوبة أو إجابة)
+ * - الإجابة الصحيحة تحطم الطوبة فوراً وتفتح أي طوب أحمر مقفل
+ * - الإجابة الخاطئة تحول الطوبة للأحمر وتقفلها حتى تُحل طوبة أخرى صحيحة
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -12,6 +14,7 @@ import {
   Award,
   CheckCircle2,
   Flame,
+  Hammer,
   Lock,
   Maximize2,
   Minimize2,
@@ -49,8 +52,7 @@ interface BrickBreakerGameProps {
   onNextStage?: () => void;
 }
 
-type BallSpeed = 'normal' | 'fast';
-type WallSize = 12 | 16 | 20;
+type WallSize = 8 | 12 | 16 | 20;
 
 interface WallBrick {
   id: string;
@@ -86,10 +88,10 @@ const playBrickBreakSound = (enabled: boolean) => {
     const ctx = new AudioCtx();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(560, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.14);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(620, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(160, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.09, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -103,7 +105,7 @@ const playBrickBreakSound = (enabled: boolean) => {
 
 export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
   onBack,
-  backLabel = 'خريطة المراحل',
+  backLabel = 'المراحل',
   stageNumber = 7,
   initialTrack = 'mul_div',
   onStageComplete,
@@ -113,23 +115,16 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
   const [soundOn, setSoundOn] = useState<boolean>(true);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
-  const [studentName, setStudentName] = useState<string>('بطل الكرات');
+  const [studentName, setStudentName] = useState<string>('بطل التحطيم');
   const [mathTrack, setMathTrack] = useState<MathTrack>(initialTrack);
   const [selectedTables, setSelectedTables] = useState<number[]>([2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  const [opMode, setOpMode] = useState<MulDivOpMode>('mixed');
+  const [opMode, setOpMode] = useState<MulDivOpMode>('multi');
   const [addSubConfig, setAddSubConfig] = useState<AddSubConfig>(DEFAULT_ADD_SUB_CONFIG);
   const [wallSize, setWallSize] = useState<WallSize>(12);
-  const [ballSpeed, setBallSpeed] = useState<BallSpeed>('normal');
 
   const [bricks, setBricks] = useState<WallBrick[]>([]);
   const [activeBrickId, setActiveBrickId] = useState<string | null>(null);
-  const [paddleX, setPaddleX] = useState<number>(50);
-  const [ballPos, setBallPos] = useState<{ x: number; y: number; scale: number }>({
-    x: 50,
-    y: 86,
-    scale: 1
-  });
-  const [isBallFlying, setIsBallFlying] = useState<boolean>(false);
+  const [shatteringId, setShatteringId] = useState<string | null>(null);
 
   const [score, setScore] = useState<number>(0);
   const [attemptsCount, setAttemptsCount] = useState<number>(0);
@@ -148,6 +143,10 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
   useEffect(() => {
     sounds.enabled = soundOn;
   }, [soundOn]);
+
+  useEffect(() => {
+    setMathTrack(initialTrack);
+  }, [initialTrack]);
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -193,7 +192,7 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
   );
 
   const colsCount = wallSize === 20 ? 5 : 4;
-  const rowsCount = wallSize === 12 ? 3 : 4;
+  const rowsCount = wallSize === 8 ? 2 : wallSize === 12 ? 3 : 4;
 
   const startGame = () => {
     sounds.playTap();
@@ -207,7 +206,7 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
       const col = idx % colsCount;
       const xStep = 100 / colsCount;
       const xPct = col * xStep + xStep / 2;
-      const yPct = 10 + row * 13.5;
+      const yPct = 14 + row * (70 / rowsCount);
 
       return {
         id: `wall-brick-${idx}`,
@@ -223,10 +222,8 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
 
     bricksRef.current = builtBricks;
     setBricks(builtBricks);
-    setActiveBrickId(null);
-    setPaddleX(50);
-    setBallPos({ x: 50, y: 86, scale: 1 });
-    setIsBallFlying(false);
+    setActiveBrickId(builtBricks[0]?.id ?? null);
+    setShatteringId(null);
     setScore(0);
     setAttemptsCount(0);
     setWrongCount(0);
@@ -258,29 +255,32 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
     if (phase !== 'playing' || lockedRef.current) return;
     if (brick.status === 'broken') return;
     if (brick.status === 'locked_red') {
+      sounds.playWrong();
       setFeedback({
         type: 'wrong',
-        text: 'هذه الطوبة مقفلة باللون الأحمر 🔒 — أجب عن طوبة أخرى بشكل صحيح لفتحها!'
+        text: 'طوبة مقفلة باللون الأحمر 🔒 — حل طوبة أخرى سليمة لفتحها!'
       });
       return;
     }
+    sounds.playTap();
     setActiveBrickId(brick.id);
-    setPaddleX(brick.xPct);
   };
 
   const handleAnswerBrick = (brick: WallBrick, selectedVal: number) => {
     if (phase !== 'playing' || lockedRef.current || brick.status !== 'intact') return;
     lockedRef.current = true;
-    setActiveBrickId(null);
 
     const isHit = selectedVal === brick.question.answer;
-    setPaddleX(brick.xPct);
-    setIsBallFlying(true);
-    setBallPos({ x: brick.xPct, y: Math.min(62, brick.yPct + 8), scale: 1.15 });
     setAttemptsCount(prev => prev + 1);
-
-    const flightMs = ballSpeed === 'fast' ? 140 : 190;
     const popId = `${brick.id}-${Date.now()}`;
+
+    if (isHit) {
+      setShatteringId(brick.id);
+      sounds.playCorrect();
+      playBrickBreakSound(soundOn);
+    } else {
+      sounds.playWrong();
+    }
 
     setTimeout(() => {
       let hadRedUnlocked = false;
@@ -297,8 +297,9 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
 
       bricksRef.current = nextBricks;
       setBricks(nextBricks);
+      setShatteringId(null);
 
-      const remainingIntactAfter = nextBricks.filter(b => b.status === 'intact').length;
+      const remainingIntactAfter = nextBricks.filter(b => b.status === 'intact');
       const remainingBrokenAfter = nextBricks.filter(b => b.status === 'broken').length;
 
       if (isHit) {
@@ -308,19 +309,16 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
         setStreak(newStreak);
         setPopups(prev => [
           ...prev,
-          { id: popId, xPct: brick.xPct, yPct: brick.yPct + 4, isHit: true, label: `+${toHindi(bonus)} 💥` }
+          { id: popId, xPct: brick.xPct, yPct: brick.yPct, isHit: true, label: `+${toHindi(bonus)} 💥` }
         ]);
         setFeedback({
           type: hadRedUnlocked ? 'unlock' : 'correct',
           text: hadRedUnlocked
-            ? 'إجابة صحيحة! 💥 انكسرت الطوبة وتم فتح الطوب الأحمر 🔓'
+            ? 'أحسنت! انكسرت الطوبة وفُتح الطوب الأحمر 🔓'
             : newStreak >= 3
             ? `تحطيم متسلسل ×${toHindi(newStreak)}! 🔥`
             : 'أحسنت! انكسرت الطوبة 💥'
         });
-        sounds.playCorrect();
-        playBrickBreakSound(soundOn);
-        setBallPos({ x: brick.xPct, y: Math.max(6, brick.yPct - 4), scale: 0.9 });
       } else {
         const nextWrong = wrongCount + 1;
         setWrongCount(nextWrong);
@@ -331,50 +329,48 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
         ]);
         setPopups(prev => [
           ...prev,
-          { id: popId, xPct: brick.xPct, yPct: brick.yPct + 4, isHit: false, label: '🔒 قُفلت' }
+          { id: popId, xPct: brick.xPct, yPct: brick.yPct, isHit: false, label: '🔒 أُقفلت' }
         ]);
         setFeedback({
           type: 'wrong',
-          text: `خطأ! تحولت الطوبة للأحمر 🔒 وتُفتح عند حل طوبة أخرى صحيحة`
+          text: 'خطأ! أُقفلت الطوبة بالأحمر 🔒 — اختر طوبة أخرى وحلها لفتحها'
         });
-        sounds.playWrong();
-        setBallPos({ x: brick.xPct, y: 74, scale: 1 });
       }
 
-      // فحص بعد التحديث
       setTimeout(() => {
         setPopups(prev => prev.filter(p => p.id !== popId));
-      }, 850);
+      }, 800);
 
-      setTimeout(() => {
-        setBallPos({ x: brick.xPct, y: 86, scale: 1 });
-        setIsBallFlying(false);
-
-        if (remainingBrokenAfter >= wallSize) {
+      if (remainingBrokenAfter >= wallSize) {
+        setActiveBrickId(null);
+        setTimeout(() => {
           finishGame(isHit ? wrongCount : wrongCount + 1, wallSize);
-          return;
-        }
+        }, 280);
+        return;
+      }
 
-        // حماية من الانغلاق الكامل إذا أصبحت كل الطوب المتبقي حمراء (لا توجد طوبة سليمة لفتحها)
-        if (!isHit && remainingIntactAfter === 0) {
-          setFeedback({
-            type: 'unlock',
-            text: 'لا توجد طوبات سليمة أخرى — جاري إعادة فتح الطوب الأحمر للمحاولة 🔓'
-          });
-          unlockTimerRef.current = window.setTimeout(() => {
-            const reopened = bricksRef.current.map(b =>
-              b.status === 'locked_red' ? { ...b, status: 'intact' as const } : b
-            );
-            bricksRef.current = reopened;
-            setBricks(reopened);
-            lockedRef.current = false;
-          }, 950);
-          return;
-        }
-
+      // اختيار تلقائي لأقرب طوبة سليمة لتسهيل الاستمرار السريع مع إمكانية ضغط أي طوبة أخرى بحرية
+      if (remainingIntactAfter.length > 0) {
+        setActiveBrickId(remainingIntactAfter[0].id);
         lockedRef.current = false;
-      }, isHit ? (ballSpeed === 'fast' ? 320 : 420) : 520);
-    }, flightMs);
+      } else {
+        setActiveBrickId(null);
+        setFeedback({
+          type: 'unlock',
+          text: 'كل الطوب المتبقي مقفل — جاري إعادة فتحه للمحاولة 🔓'
+        });
+        unlockTimerRef.current = window.setTimeout(() => {
+          const reopened = bricksRef.current.map(b =>
+            b.status === 'locked_red' ? { ...b, status: 'intact' as const } : b
+          );
+          bricksRef.current = reopened;
+          setBricks(reopened);
+          const firstIntact = reopened.find(b => b.status === 'intact');
+          setActiveBrickId(firstIntact?.id ?? null);
+          lockedRef.current = false;
+        }, 850);
+      }
+    }, isHit ? 180 : 140);
   };
 
   const brokenCount = bricks.filter(b => b.status === 'broken').length;
@@ -385,11 +381,11 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
   const earnedStars = accuracy >= 85 ? 3 : accuracy >= 60 ? 2 : 1;
 
   const brickColors: Record<WallBrick['color'], string> = {
-    cyan: 'from-cyan-500 to-sky-700 border-cyan-300/80 text-white shadow-cyan-500/25',
-    violet: 'from-violet-500 to-indigo-700 border-violet-300/80 text-white shadow-violet-500/25',
-    emerald: 'from-emerald-500 to-teal-700 border-emerald-300/80 text-white shadow-emerald-500/25',
-    amber: 'from-amber-500 to-orange-600 border-amber-300/80 text-slate-950 shadow-amber-500/25',
-    sky: 'from-blue-500 to-indigo-700 border-sky-300/80 text-white shadow-blue-500/25'
+    cyan: 'from-cyan-500 to-sky-700 border-cyan-300/80 text-white shadow-cyan-500/20',
+    violet: 'from-violet-500 to-indigo-700 border-violet-300/80 text-white shadow-violet-500/20',
+    emerald: 'from-emerald-500 to-teal-700 border-emerald-300/80 text-white shadow-emerald-500/20',
+    amber: 'from-amber-500 to-orange-600 border-amber-300/80 text-slate-950 shadow-amber-500/20',
+    sky: 'from-blue-500 to-indigo-700 border-sky-300/80 text-white shadow-blue-500/20'
   };
 
   return (
@@ -398,25 +394,25 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
         phase === 'playing' ? 'h-dvh max-h-dvh overflow-hidden' : 'min-h-screen'
       } bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl`}
     >
-      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2 px-4 md:px-6 flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2.5">
+      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-1 px-3 md:px-5 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => {
               sounds.playTap();
               onBack();
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowRight className="w-3.5 h-3.5" />
             <span>{backLabel}</span>
           </button>
-          <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
+          <h2 className="text-xs sm:text-sm font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
             المرحلة {toHindi(stageNumber)}: 🧱 تدمير جدار الطوب
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {phase === 'playing' && (
             <button
               type="button"
@@ -424,7 +420,7 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                 sounds.playTap();
                 setPhase('setup');
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Settings className="w-3.5 h-3.5 text-amber-400" />
               <span className="hidden sm:inline">الإعدادات</span>
@@ -434,44 +430,44 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
             type="button"
             onClick={toggleFullscreen}
             title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
-            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
           >
-            {isFullscreen ? <Minimize2 className="w-4 h-4 text-cyan-400" /> : <Maximize2 className="w-4 h-4" />}
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-cyan-400" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
           <button
             type="button"
             onClick={() => setSoundOn(!soundOn)}
-            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
           >
-            {soundOn ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4" />}
+            {soundOn ? <Volume2 className="w-3.5 h-3.5 text-amber-400" /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
         </div>
       </header>
 
       <main
         className={`flex-1 min-h-0 flex flex-col items-center ${
-          phase === 'playing' ? 'justify-stretch p-2 sm:p-3 max-w-7xl' : 'justify-center p-3 sm:p-5 max-w-6xl'
+          phase === 'playing' ? 'justify-stretch p-2 sm:p-3 max-w-6xl' : 'justify-center p-3 sm:p-5 max-w-5xl'
         } mx-auto w-full`}
       >
         {phase === 'setup' && (
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-2xl bg-slate-900/95 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-2xl space-y-3.5 my-auto"
+            className="w-full max-w-2xl bg-slate-900/95 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-2xl space-y-3 my-auto"
           >
             <div className="text-center space-y-1 pb-2 border-b border-slate-800">
               <span className="text-[11px] font-black text-violet-400 block">
-                المرحلة السابعة · جدار الطوب الكريستالي
+                المرحلة السابعة · جدار الطوب
               </span>
               <h1 className="text-lg sm:text-xl font-black text-white font-['El_Messiri',serif]">
                 🧱 إعداد لعبة تدمير جدار الطوب
               </h1>
               <p className="text-[11px] text-slate-400 font-bold">
-                قف على أي طوبة لإظهار الخيارات — الصواب يكسرها والخطأ يقفلها بالأحمر حتى تحل أخرى!
+                اختر أي طوبة من الجدار وأجب من الأسفل: الصواب يحطمها والخطأ يقفلها بالأحمر!
               </p>
             </div>
 
-            <div className="bg-slate-950/70 px-3 py-2 rounded-xl border border-slate-800 flex items-center gap-2">
+            <div className="bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800 flex items-center gap-2">
               <label className="text-[11px] font-black text-violet-400 whitespace-nowrap shrink-0">اسم اللاعب:</label>
               <input
                 type="text"
@@ -493,60 +489,33 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
               onChangeAddSubConfig={setAddSubConfig}
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
-                <span className="text-[11px] font-black text-violet-400 block">
-                  حجم الجدار ({toHindi(wallSize)} طوبة):
-                </span>
-                <div className="grid grid-cols-3 gap-1">
-                  {[
-                    { size: 12 as WallSize, label: '١٢ (٤×٣)' },
-                    { size: 16 as WallSize, label: '١٦ (٤×٤)' },
-                    { size: 20 as WallSize, label: '٢٠ (٥×٤)' }
-                  ].map(item => (
-                    <button
-                      key={item.size}
-                      type="button"
-                      onClick={() => {
-                        sounds.playTap();
-                        setWallSize(item.size);
-                      }}
-                      className={`py-1.5 rounded-lg text-xs font-black font-mono border cursor-pointer ${
-                        wallSize === item.size
-                          ? 'bg-violet-500 text-white border-violet-300'
-                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
-                <span className="text-[11px] font-black text-amber-400 block">سرعة الكرة:</span>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    { id: 'normal', label: 'قياسي' },
-                    { id: 'fast', label: 'صاروخي ⚡' }
-                  ].map(sp => (
-                    <button
-                      key={sp.id}
-                      type="button"
-                      onClick={() => {
-                        sounds.playTap();
-                        setBallSpeed(sp.id as BallSpeed);
-                      }}
-                      className={`py-1.5 rounded-lg text-xs font-black border cursor-pointer ${
-                        ballSpeed === sp.id
-                          ? 'bg-indigo-600 text-white border-indigo-400'
-                          : 'bg-slate-900 text-slate-400 border-slate-800'
-                      }`}
-                    >
-                      {sp.label}
-                    </button>
-                  ))}
-                </div>
+            <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
+              <span className="text-[11px] font-black text-violet-400 block">
+                عدد الأسئلة وحجم الجدار ({toHindi(wallSize)} طوبة):
+              </span>
+              <div className="grid grid-cols-4 gap-1.5">
+                {[
+                  { size: 8 as WallSize, label: '٨ (٤×٢)' },
+                  { size: 12 as WallSize, label: '١٢ (٤×٣)' },
+                  { size: 16 as WallSize, label: '١٦ (٤×٤)' },
+                  { size: 20 as WallSize, label: '٢٠ (٥×٤)' }
+                ].map(item => (
+                  <button
+                    key={item.size}
+                    type="button"
+                    onClick={() => {
+                      sounds.playTap();
+                      setWallSize(item.size);
+                    }}
+                    className={`py-1.5 rounded-lg text-xs font-black font-mono border cursor-pointer ${
+                      wallSize === item.size
+                        ? 'bg-violet-500 text-white border-violet-300'
+                        : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -564,13 +533,13 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
         {phase === 'playing' && (
           <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
             {/* شريط الحالة المدمج */}
-            <div className="bg-slate-900/95 border border-slate-800 rounded-2xl px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
+            <div className="bg-slate-900/95 border border-slate-800 rounded-2xl px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
               <div className="flex items-center gap-2.5 text-xs font-black">
-                <span className="bg-violet-500/20 text-violet-300 border border-violet-500/35 px-2.5 py-1 rounded-xl font-mono">
+                <span className="bg-violet-500/20 text-violet-300 border border-violet-500/35 px-2.5 py-0.5 rounded-lg font-mono">
                   المُحطّم: {toHindi(brokenCount)} / {toHindi(wallSize)}
                 </span>
                 <span className="text-amber-400 font-mono flex items-center gap-1">
-                  <Trophy className="w-4 h-4" />
+                  <Trophy className="w-3.5 h-3.5" />
                   <span>{toHindi(score)} نقطة</span>
                 </span>
                 {redLockedCount > 0 && (
@@ -580,35 +549,49 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                   </span>
                 )}
                 {streak > 1 && (
-                  <span className="text-orange-400 flex items-center gap-1">
-                    <Flame className="w-4 h-4 fill-current" />
+                  <span className="text-orange-400 flex items-center gap-0.5">
+                    <Flame className="w-3.5 h-3.5 fill-current" />
                     <span>×{toHindi(streak)}</span>
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-3 text-xs font-mono font-bold text-slate-300">
-                <span className="hidden md:inline font-sans text-[11px] text-cyan-300">
-                  {activeBrick
-                    ? `اختر إجابة: ${activeBrick.question.text}`
-                    : 'قف بالماوس أو اضغط على أي طوبة لإظهار خياراتها'}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Timer className="w-4 h-4 text-violet-400" />
+              <div className="flex items-center gap-2.5 text-xs font-bold">
+                {feedback && (
+                  <span
+                    className={`hidden md:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-black ${
+                      feedback.type === 'unlock'
+                        ? 'bg-cyan-500/20 text-cyan-300'
+                        : feedback.type === 'correct'
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'bg-rose-500/20 text-rose-300'
+                    }`}
+                  >
+                    {feedback.type === 'unlock' ? (
+                      <Unlock className="w-3 h-3" />
+                    ) : feedback.type === 'correct' ? (
+                      <CheckCircle2 className="w-3 h-3" />
+                    ) : (
+                      <XCircle className="w-3 h-3" />
+                    )}
+                    <span>{feedback.text}</span>
+                  </span>
+                )}
+                <span className="flex items-center gap-1 font-mono text-slate-300">
+                  <Timer className="w-3.5 h-3.5 text-violet-400" />
                   <span>{toHindi(elapsedSec)} ث</span>
                 </span>
               </div>
             </div>
 
-            {/* ساحة جدار الطوب الكاملة (تملأ الشاشة بدون تمرير) */}
+            {/* ساحة جدار الطوب الصافية (بدون مضرب أو كرة أو أي نوافذ تغطي الطوب) */}
             <div
               dir="ltr"
-              onMouseLeave={() => setActiveBrickId(null)}
-              className="relative flex-1 min-h-0 w-full rounded-3xl overflow-hidden border-2 border-violet-500/45 shadow-2xl bg-gradient-to-b from-slate-950 via-indigo-950/90 to-slate-950 select-none flex flex-col justify-between p-3 sm:p-4"
+              className="relative flex-1 min-h-0 w-full rounded-3xl overflow-hidden border-2 border-violet-500/40 shadow-2xl bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 select-none flex flex-col justify-center p-3 sm:p-5"
             >
-              {/* نجوم وتوهج فضائي */}
+              {/* ملمس الجدار الخلفي */}
               <div
-                className="absolute inset-0 opacity-40 pointer-events-none"
+                className="absolute inset-0 opacity-20 pointer-events-none"
                 style={{
                   backgroundImage:
                     'radial-gradient(1.5px 1.5px at 20% 25%, #ffffff, transparent), radial-gradient(2px 2px at 55% 15%, #c4b5fd, transparent), radial-gradient(1.5px 1.5px at 82% 35%, #67e8f9, transparent)',
@@ -616,20 +599,8 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                 }}
               />
 
-              {/* خط التصويب الليزري من المنصة نحو الطوبة النشطة */}
-              {activeBrick && (
-                <div
-                  style={{
-                    left: `${activeBrick.xPct}%`,
-                    top: `${Math.min(58, (activeBrick.row + 1) * 14)}%`,
-                    bottom: '10%'
-                  }}
-                  className="absolute -translate-x-1/2 w-[2px] bg-gradient-to-t from-cyan-400 via-amber-300/60 to-transparent pointer-events-none z-10 opacity-75"
-                />
-              )}
-
-              {/* جدار الطوب المرصوص الكبير (بنقشة البناء المتداخلة) */}
-              <div className="relative z-20 w-full max-w-5xl mx-auto space-y-1.5 sm:space-y-2 pt-1">
+              {/* الجدار المرصوص بنقشة البناء المتداخلة بعدد الأسئلة المختار */}
+              <div className="relative z-20 w-full max-w-5xl mx-auto space-y-2 sm:space-y-2.5">
                 {Array.from({ length: rowsCount }).map((_, rIdx) => {
                   const rowBricks = bricks.filter(b => b.row === rIdx);
                   const isStaggered = rIdx % 2 === 1;
@@ -638,57 +609,49 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                       key={rIdx}
                       className={`grid ${
                         colsCount === 5 ? 'grid-cols-5' : 'grid-cols-4'
-                      } gap-1.5 sm:gap-2.5 transition-all ${
-                        isStaggered ? 'pl-3 sm:pl-6' : 'pr-3 sm:pr-6'
+                      } gap-2 sm:gap-2.5 ${
+                        isStaggered ? 'pl-4 sm:pl-8' : 'pr-4 sm:pr-8'
                       }`}
                     >
                       {rowBricks.map(brick => {
                         const isSelected = activeBrickId === brick.id && brick.status === 'intact';
                         const isRed = brick.status === 'locked_red';
                         const isBroken = brick.status === 'broken';
-
-                        const alignClass =
-                          brick.col === 0
-                            ? 'left-0'
-                            : brick.col === colsCount - 1
-                            ? 'right-0'
-                            : 'left-1/2 -translate-x-1/2';
+                        const isShattering = shatteringId === brick.id;
 
                         return (
-                          <div
+                          <button
                             key={brick.id}
-                            onMouseEnter={() => {
-                              if (brick.status === 'intact' && !lockedRef.current) {
-                                setActiveBrickId(brick.id);
-                                setPaddleX(brick.xPct);
-                              }
-                            }}
+                            type="button"
+                            disabled={isBroken}
                             onClick={() => handleBrickSelect(brick)}
-                            className={`relative ${isSelected ? 'z-40' : 'z-20'}`}
+                            className={`relative text-center focus:outline-none ${
+                              isBroken ? 'pointer-events-none' : ''
+                            }`}
                           >
-                            {/* جسم الطوبة الواحدة */}
                             <motion.div
                               animate={
-                                isBroken
-                                  ? { scale: 0.5, opacity: 0 }
+                                isShattering
+                                  ? { scale: [1, 1.12, 0.4], rotate: [0, -5, 6], opacity: [1, 0.9, 0] }
+                                  : isBroken
+                                  ? { scale: 0.85, opacity: 0 }
                                   : isRed
                                   ? { x: [0, -5, 5, -3, 3, 0] }
                                   : isSelected
                                   ? { scale: 1.04 }
                                   : { scale: 1, opacity: 1 }
                               }
-                              transition={{ duration: 0.22 }}
-                              className={`h-14 sm:h-[66px] lg:h-[72px] rounded-xl border-2 flex flex-col items-center justify-center relative transition-all shadow-lg ${
+                              transition={{ duration: 0.2 }}
+                              className={`h-14 sm:h-[68px] lg:h-[76px] rounded-xl border-2 flex flex-col items-center justify-center relative transition-all shadow-lg ${
                                 isBroken
-                                  ? 'pointer-events-none opacity-0 border-dashed border-slate-800'
+                                  ? 'opacity-0 border-dashed border-slate-800'
                                   : isRed
                                   ? 'bg-gradient-to-b from-rose-600 to-red-800 border-rose-300 text-white cursor-not-allowed shadow-rose-600/35'
                                   : isSelected
-                                  ? `bg-gradient-to-b ${brickColors[brick.color]} ring-3 ring-amber-300 border-white cursor-pointer`
-                                  : `bg-gradient-to-b ${brickColors[brick.color]} cursor-pointer hover:brightness-110`
+                                  ? `bg-gradient-to-b ${brickColors[brick.color]} ring-4 ring-amber-300 border-white cursor-pointer shadow-amber-400/25`
+                                  : `bg-gradient-to-b ${brickColors[brick.color]} cursor-pointer hover:brightness-110 opacity-90`
                               }`}
                             >
-                              {/* لمعة الطوب العلوية + خط المونة */}
                               {!isBroken && (
                                 <div className="absolute top-1 inset-x-2 h-1 rounded-full bg-white/30 pointer-events-none" />
                               )}
@@ -707,46 +670,15 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                                   مقفلة حتى حل أخرى
                                 </span>
                               )}
-                            </motion.div>
 
-                            {/* نافذة الخيارات المنبثقة عند الوقوف أو الضغط على المسألة */}
-                            <AnimatePresence>
                               {isSelected && (
-                                <motion.div
-                                  initial={{ opacity: 0, y: -6, scale: 0.94 }}
-                                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                                  exit={{ opacity: 0, y: -4, scale: 0.94 }}
-                                  transition={{ duration: 0.14 }}
-                                  className={`absolute top-full pt-1.5 ${alignClass} w-44 sm:w-52 z-50`}
-                                  onClick={e => e.stopPropagation()}
-                                >
-                                  <div className="bg-slate-900/98 border-2 border-amber-400 rounded-2xl p-2 shadow-[0_14px_34px_rgba(0,0,0,0.85)] backdrop-blur-md space-y-1.5">
-                                    <div
-                                      dir="rtl"
-                                      className="text-[10px] font-black text-amber-300 text-center border-b border-slate-800 pb-1"
-                                    >
-                                      اختر ناتج <span dir="ltr" className="font-mono text-white mx-1">{brick.question.text}</span>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-1.5">
-                                      {brick.question.options.map((opt, oIdx) => (
-                                        <button
-                                          key={oIdx}
-                                          type="button"
-                                          onClick={e => {
-                                            e.stopPropagation();
-                                            handleAnswerBrick(brick, opt);
-                                          }}
-                                          className="py-1.5 px-2 rounded-xl bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-white border border-slate-600 hover:border-amber-200 font-mono font-black text-sm sm:text-base transition-all active:scale-95 cursor-pointer shadow"
-                                        >
-                                          {toHindi(opt)}
-                                        </button>
-                                      ))}
-                                    </div>
-                                  </div>
-                                </motion.div>
+                                <span className="absolute -top-2 right-2 bg-amber-300 text-slate-950 text-[9px] font-black px-1.5 py-0.2 rounded-full shadow flex items-center gap-0.5">
+                                  <Hammer className="w-2.5 h-2.5" />
+                                  <span>مختارة</span>
+                                </span>
                               )}
-                            </AnimatePresence>
-                          </div>
+                            </motion.div>
+                          </button>
                         );
                       })}
                     </div>
@@ -754,44 +686,13 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                 })}
               </div>
 
-              {/* كرة الطاقة الذهبية المتحركة */}
-              <motion.div
-                animate={{
-                  left: `${ballPos.x}%`,
-                  top: `${ballPos.y}%`,
-                  scale: ballPos.scale
-                }}
-                transition={{
-                  type: 'spring',
-                  stiffness: ballSpeed === 'fast' ? 320 : 230,
-                  damping: 20
-                }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-30"
-              >
-                <div
-                  className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gradient-to-br from-yellow-200 via-amber-400 to-orange-500 border-2 border-white shadow-[0_0_22px_rgba(251,191,36,0.95)] ${
-                    isBallFlying ? 'ring-4 ring-amber-300/45' : ''
-                  }`}
-                />
-              </motion.div>
-
-              {/* المنصة المعدنية المضيئة أسفل الساحة */}
-              <motion.div
-                animate={{ left: `${paddleX}%` }}
-                transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-                style={{ bottom: '6%' }}
-                className="absolute -translate-x-1/2 pointer-events-none z-20"
-              >
-                <div className="w-28 sm:w-36 h-4 rounded-full bg-gradient-to-r from-cyan-400 via-sky-300 to-cyan-400 border-2 border-white shadow-[0_0_20px_rgba(34,211,238,0.8)]" />
-              </motion.div>
-
-              {/* شظايا النقاط الطائرة */}
+              {/* شظايا النقاط الطائرة فوق الطوبة عند كسرها */}
               <AnimatePresence>
                 {popups.map(p => (
                   <motion.div
                     key={p.id}
-                    initial={{ opacity: 1, scale: 0.6, y: 0 }}
-                    animate={{ opacity: 0, scale: 1.35, y: -28 }}
+                    initial={{ opacity: 1, scale: 0.7, y: 0 }}
+                    animate={{ opacity: 0, scale: 1.35, y: -30 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.6 }}
                     style={{ left: `${p.xPct}%`, top: `${p.yPct}%` }}
@@ -805,34 +706,37 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                   </motion.div>
                 ))}
               </AnimatePresence>
+            </div>
 
-              {/* تنبيه سريع أعلى المنصة */}
-              <AnimatePresence>
-                {feedback && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    dir="rtl"
-                    className={`absolute bottom-14 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-xl text-xs font-black border shadow-xl flex items-center gap-1.5 z-40 whitespace-nowrap max-w-[92%] truncate ${
-                      feedback.type === 'unlock'
-                        ? 'bg-cyan-400 text-slate-950 border-white'
-                        : feedback.type === 'correct'
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-200'
-                        : 'bg-rose-600 text-white border-rose-300'
-                    }`}
-                  >
-                    {feedback.type === 'unlock' ? (
-                      <Unlock className="w-4 h-4 shrink-0" />
-                    ) : feedback.type === 'correct' ? (
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    ) : (
-                      <XCircle className="w-4 h-4 shrink-0" />
-                    )}
-                    <span className="truncate">{feedback.text}</span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+            {/* شريط الإجابة المخصص أسفل الجدار — لا يغطي أي طوبة أو مسألة أبداً */}
+            <div className="bg-slate-900 border-2 border-violet-500/40 rounded-2xl p-2.5 sm:p-3 shadow-xl shrink-0">
+              {activeBrick ? (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 bg-slate-950 px-3.5 py-2 rounded-xl border border-slate-800 shrink-0">
+                    <span className="text-[11px] font-black text-amber-400">الطوبة المختارة:</span>
+                    <span dir="ltr" className="text-xl sm:text-2xl font-black font-mono text-white tracking-wider">
+                      {activeBrick.question.text} = ؟
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2 w-full sm:flex-1 max-w-2xl">
+                    {activeBrick.question.options.map((opt, oIdx) => (
+                      <button
+                        key={oIdx}
+                        type="button"
+                        onClick={() => handleAnswerBrick(activeBrick, opt)}
+                        className="py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-white border-2 border-slate-600 hover:border-amber-200 font-mono font-black text-lg sm:text-2xl transition-all active:scale-95 cursor-pointer shadow"
+                      >
+                        {toHindi(opt)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="py-2 text-center text-xs sm:text-sm font-black text-slate-300">
+                  اضغط على أي طوبة سليمة من الجدار لإظهار خياراتها هنا وتدميرها!
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -931,7 +835,7 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
         )}
       </main>
 
-      <footer className="py-1.5 text-center border-t border-slate-900 bg-slate-950/60 shrink-0">
+      <footer className="py-1 text-center border-t border-slate-900 bg-slate-950/60 shrink-0">
         <span className="text-[11px] text-slate-300 font-bold">
           <span className="text-amber-400 font-black">مدارس رياض الإبداع</span>
           <span className="mx-2 text-slate-600">•</span>

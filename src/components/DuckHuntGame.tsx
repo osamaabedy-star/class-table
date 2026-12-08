@@ -246,7 +246,7 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
   const [studentName, setStudentName] = useState<string>('بطل الرماية');
   const [mathTrack, setMathTrack] = useState<MathTrack>(initialTrack);
   const [selectedTables, setSelectedTables] = useState<number[]>([2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  const [opMode, setOpMode] = useState<MulDivOpMode>('mixed');
+  const [opMode, setOpMode] = useState<MulDivOpMode>('multi');
   const [addSubConfig, setAddSubConfig] = useState<AddSubConfig>(DEFAULT_ADD_SUB_CONFIG);
   const [questionCount, setQuestionCount] = useState<number>(12);
   const [duckSpeed, setDuckSpeed] = useState<DuckSpeed>('medium');
@@ -466,25 +466,25 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
       } bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl`}
     >
       {/* الشريط العلوي */}
-      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2 px-4 md:px-6 flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2.5">
+      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-1 px-3 md:px-5 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => {
               sounds.playTap();
               onBack();
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowRight className="w-3.5 h-3.5" />
             <span>{backLabel}</span>
           </button>
-          <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
+          <h2 className="text-xs sm:text-sm font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
             المرحلة {toHindi(stageNumber)}: 🦆 صياد البط
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {phase === 'playing' && (
             <button
               type="button"
@@ -492,7 +492,7 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
                 sounds.playTap();
                 setPhase('setup');
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Settings className="w-3.5 h-3.5 text-amber-400" />
               <span className="hidden sm:inline">الإعدادات</span>
@@ -502,17 +502,17 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
             type="button"
             onClick={toggleFullscreen}
             title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
-            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
           >
-            {isFullscreen ? <Minimize2 className="w-4 h-4 text-cyan-400" /> : <Maximize2 className="w-4 h-4" />}
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-cyan-400" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
           <button
             type="button"
             onClick={() => setSoundOn(!soundOn)}
-            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
             title={soundOn ? 'كتم الصوت' : 'تفعيل الصوت'}
           >
-            {soundOn ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4" />}
+            {soundOn ? <Volume2 className="w-3.5 h-3.5 text-amber-400" /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
         </div>
       </header>

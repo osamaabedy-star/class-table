@@ -27,7 +27,7 @@ export interface GeneratedMathQuestion {
 }
 
 export const DEFAULT_ADD_SUB_CONFIG: AddSubConfig = {
-  opMode: 'add_sub',
+  opMode: 'add',
   firstDigits: 2,
   secondDigits: 2,
   regroup: 'all'

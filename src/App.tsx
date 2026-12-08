@@ -605,7 +605,7 @@ export default function App() {
   const initialGamesRoute = useRef(detectGamesOnlyRoute());
   const [gamesOnlyMode, setGamesOnlyMode] = useState<boolean>(initialGamesRoute.current.gamesOnly);
   const [initialGameStage, setInitialGameStage] = useState<StageId | null>(initialGamesRoute.current.initialStage);
-  const [initialGameTrack, setInitialGameTrack] = useState<MathTrack>(initialGamesRoute.current.initialTrack);
+  const [selectedTrack, setSelectedTrack] = useState<MathTrack>(initialGamesRoute.current.initialTrack);
   const [view, setView] = useState<'home' | 'create' | 'join' | 'lobby' | 'game' | 'leaderboard' | 'direct_board' | 'admin' | 'solo_practice' | 'car_race' | 'games_hub'>(
     initialGamesRoute.current.gamesOnly ? 'games_hub' : 'home'
   );
@@ -734,7 +734,7 @@ export default function App() {
       if (route.gamesOnly) {
         setGamesOnlyMode(true);
         setInitialGameStage(route.initialStage);
-        setInitialGameTrack(route.initialTrack);
+        setSelectedTrack(route.initialTrack);
         setView('games_hub');
         return;
       }
@@ -1051,48 +1051,45 @@ export default function App() {
         />
       </div>
 
-      {/* Header: School Logo & Action Bar */}
-      <header className="relative z-10 px-4 py-2.5 md:px-8 border-b border-slate-900 bg-slate-950/80 backdrop-blur-md flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <RiyadhEbdaaLogo size="sm" />
+      {/* Header: Compact School Logo & Action Bar */}
+      <header className="relative z-10 px-3 py-1.5 md:px-6 border-b border-slate-900 bg-slate-950/90 backdrop-blur-md flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <RiyadhEbdaaLogo size="xs" />
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Admin Portal Entry Button in the Top Bar */}
+        <div className="flex items-center gap-1.5">
           <button
             onClick={() => { sounds.playTap(); setView('admin'); }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-black border border-amber-500/30 transition-colors shadow-sm"
+            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-[11px] font-black border border-amber-500/30 transition-colors cursor-pointer whitespace-nowrap"
             title="دخول بوابة الإدارة المدرسية وتحليل الفصول"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-            <span>بوابة الإدارة المدرسية</span>
+            <span>الإدارة</span>
           </button>
 
-          {/* Honor Board Button */}
           <button
             onClick={() => { sounds.playTap(); setIsHonorBoardOpen(true); }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-black border border-amber-500/30 transition-colors shadow-sm"
+            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 text-[11px] font-black border border-amber-500/30 transition-colors cursor-pointer whitespace-nowrap"
             title="لوحة الشرف وفرسان الرياضيات"
           >
             <Trophy className="w-3.5 h-3.5 text-amber-400" />
-            <span>لوحة الشرف 🏆</span>
+            <span>لوحة الشرف</span>
           </button>
 
-          {/* Active Rooms Badge */}
           <button
             onClick={() => { sounds.playTap(); setIsActiveRoomsOpen(true); }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-bold border border-slate-800"
+            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 text-[11px] font-bold border border-slate-800 cursor-pointer whitespace-nowrap"
           >
-            <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-            <span className="hidden sm:inline">الغرف النشطة</span>
-            <span className="font-mono text-[11px] font-black bg-emerald-500/20 text-emerald-400 px-1 py-0.2 rounded">
+            <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
+            <span className="hidden sm:inline">الغرف</span>
+            <span className="font-mono text-[10px] font-black bg-emerald-500/20 text-emerald-400 px-1 rounded">
               {toHindi(activeRoomsCount)}
             </span>
           </button>
 
           <button
             onClick={() => setIsReviewOpen(true)}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-bold border border-slate-800"
+            className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 text-[11px] font-bold border border-slate-800 cursor-pointer whitespace-nowrap"
           >
             <BookOpen className="w-3.5 h-3.5 text-amber-400" />
             <span>الجداول</span>
@@ -1100,23 +1097,61 @@ export default function App() {
 
           <button
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className="p-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400"
+            className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 cursor-pointer"
           >
-            {soundEnabled ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4" />}
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-amber-400" /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
         </div>
       </header>
 
       {/* Main Hub: Compact, Balanced 3-Card Layout */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-5 max-w-4xl mx-auto w-full my-auto space-y-5">
-        {/* Title & Subtitle */}
-        <div className="text-center space-y-1.5">
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-['El_Messiri',serif]">
-            مسابقة جدول الضرب والقسمة
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-400 font-bold max-w-lg mx-auto">
-            منصة مدارس رياض الإبداع الأهلية · مسابقات صفية وتدريب فردي وألعاب تفاعلية على مراحل
-          </p>
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center p-3 sm:p-5 max-w-4xl mx-auto w-full my-auto space-y-4">
+        {/* Title & Outer Math Track Selector */}
+        <div className="text-center space-y-2.5 w-full">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight font-['El_Messiri',serif]">
+              {selectedTrack === 'mul_div'
+                ? 'منصة الحساب الذهني — الضرب والقسمة'
+                : 'منصة الحساب الذهني — الجمع والطرح'}
+            </h1>
+            <p className="text-[11px] sm:text-xs text-slate-400 font-bold mt-0.5">
+              مدارس رياض الإبداع الأهلية · اختر القسم أولاً ثم ابدأ المسابقة أو الألعاب
+            </p>
+          </div>
+
+          {/* اختيار القسم من الخارج في البداية */}
+          <div className="inline-grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-lg max-w-md w-full mx-auto">
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playTap();
+                setSelectedTrack('mul_div');
+              }}
+              className={`py-2 px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                selectedTrack === 'mul_div'
+                  ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 shadow-md'
+                  : 'text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              <span className="font-mono font-black text-base">× ÷</span>
+              <span>قسم الضرب والقسمة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playTap();
+                setSelectedTrack('add_sub');
+              }}
+              className={`py-2 px-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                selectedTrack === 'add_sub'
+                  ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-md'
+                  : 'text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              <span className="font-mono font-black text-base">+ −</span>
+              <span>قسم الجمع والطرح</span>
+            </button>
+          </div>
         </div>
 
         {/* Compact Cards Grid */}
@@ -1201,7 +1236,7 @@ export default function App() {
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-transparent" />
                 <span className="absolute bottom-1.5 right-2.5 text-[11px] font-black text-cyan-300 drop-shadow">
-                  قسم الجمع والطرح ➕➖ · قسم الضرب والقسمة ✖️➗
+                  {selectedTrack === 'mul_div' ? 'قسم الضرب والقسمة ✖️➗' : 'قسم الجمع والطرح ➕➖'}
                 </span>
               </div>
 
@@ -1210,7 +1245,9 @@ export default function App() {
                   قسم الألعاب التفاعلية (٧ مراحل)
                 </h3>
                 <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
-                  نفس الألعاب السبعة متاحة للضرب والقسمة وللجمع والطرح مع اختيار عدد الخانات بسهولة.
+                  {selectedTrack === 'mul_div'
+                    ? 'سبع ألعاب مشوّقة متدرجة للتدريب والمنافسة في الضرب والقسمة.'
+                    : 'سبع ألعاب مشوّقة متدرجة للتدريب والمنافسة في الجمع والطرح.'}
                 </p>
               </div>
             </div>
@@ -1227,18 +1264,19 @@ export default function App() {
                 type="button"
                 onClick={async () => {
                   sounds.playTap();
-                  const gamesLink = getPublicUrl('/games');
+                  const targetPath = selectedTrack === 'add_sub' ? '/games?track=add_sub' : '/games';
+                  const gamesLink = getPublicUrl(targetPath);
                   const ok = await copyToClipboard(gamesLink);
                   if (ok) {
                     sounds.playSuccess();
-                    showToast(`تم نسخ رابط الألعاب فقط لأولياء الأمور: ${gamesLink}`);
+                    showToast(`تم نسخ رابط تدريب الطالب: ${gamesLink}`);
                   }
                 }}
-                title="نسخ رابط مخصص للألعاب فقط لولي الأمر"
-                className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/35 text-cyan-300 font-black text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer shrink-0"
+                title="نسخ رابط تدريب الطالب لمشاركته مباشرة"
+                className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/35 text-cyan-300 font-black text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Share2 className="w-4 h-4" />
-                <span>للأهالي</span>
+                <span>تدريب الطالب</span>
               </button>
             </div>
           </motion.div>
@@ -1843,7 +1881,7 @@ export default function App() {
         />
       )}
       {view === 'car_race' && (
-        <CarRaceGame onBack={() => setView('home')} />
+        <CarRaceGame initialTrack={selectedTrack} onBack={() => setView('home')} />
       )}
       {view === 'games_hub' && (
         <GamesHub
@@ -1852,7 +1890,7 @@ export default function App() {
           }}
           gamesOnly={gamesOnlyMode}
           initialStage={initialGameStage}
-          initialTrack={initialGameTrack}
+          initialTrack={selectedTrack}
         />
       )}
 

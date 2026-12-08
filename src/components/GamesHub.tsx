@@ -10,7 +10,6 @@ import {
   Award,
   Car,
   Check,
-  CheckCircle2,
   Gamepad2,
   Play,
   RotateCcw,
@@ -19,6 +18,8 @@ import {
   Star,
   Target,
   Trophy,
+  User,
+  Users,
   Volume2,
   VolumeX
 } from 'lucide-react';
@@ -70,8 +71,7 @@ const STAGES: Array<{
   id: StageId;
   stageNum: number;
   title: string;
-  subtitleMulDiv: string;
-  subtitleAddSub: string;
+  modeSupport: 'solo' | 'both';
   descMulDiv: string;
   descAddSub: string;
   image: string;
@@ -82,11 +82,10 @@ const STAGES: Array<{
   {
     id: 'car_race',
     stageNum: 1,
-    title: 'سباق أبطال السيارات',
-    subtitleMulDiv: 'فردي أو زوجي · ضرب وقسمة',
-    subtitleAddSub: 'فردي أو زوجي · جمع وطرح',
-    descMulDiv: 'تزود بالوقود وتسابق بسيارتك نحو خط النهاية بحل مسائل الضرب والقسمة.',
-    descAddSub: 'تزود بالوقود وتسابق بسيارتك نحو خط النهاية بحل مسائل الجمع والطرح.',
+    title: 'سباق السيارات',
+    modeSupport: 'both',
+    descMulDiv: 'تزود بالوقود وتسابق بحل مسائل الضرب والقسمة.',
+    descAddSub: 'تزود بالوقود وتسابق بحل مسائل الجمع والطرح.',
     image: stageCarRaceImg,
     accentBorder: 'border-amber-500/40 hover:border-amber-400',
     btnClass: 'bg-amber-500 hover:bg-amber-400 text-slate-950',
@@ -96,10 +95,9 @@ const STAGES: Array<{
     id: 'duck_hunt',
     stageNum: 2,
     title: 'صياد البط',
-    subtitleMulDiv: 'تصويب سريع · ضرب وقسمة',
-    subtitleAddSub: 'تصويب سريع · جمع وطرح',
-    descMulDiv: 'صوّب واضغط على البطة الحاملة للناتج الصحيح أثناء حركتها في البحيرة.',
-    descAddSub: 'صوّب واضغط على البطة الحاملة لناتج الجمع أو الطرح الصحيح في البحيرة.',
+    modeSupport: 'solo',
+    descMulDiv: 'صوّب على البطة الحاملة للناتج الصحيح في البحيرة.',
+    descAddSub: 'صوّب على البطة الحاملة لناتج الجمع أو الطرح.',
     image: stageDuckHuntImg,
     accentBorder: 'border-cyan-500/40 hover:border-cyan-400',
     btnClass: 'bg-cyan-500 hover:bg-cyan-400 text-slate-950',
@@ -109,10 +107,9 @@ const STAGES: Array<{
     id: 'balloon_pop',
     stageNum: 3,
     title: 'تفجير البالونات',
-    subtitleMulDiv: 'تحدي السماء · سرعة التركيز',
-    subtitleAddSub: 'تحدي السماء · جمع وطرح',
-    descMulDiv: 'فجّر البالون الطائر الذي يحمل الناتج الصحيح قبل صعوده للأعلى.',
-    descAddSub: 'فجّر البالون الحامل لناتج الجمع أو الطرح الصحيح قبل صعوده للأعلى.',
+    modeSupport: 'solo',
+    descMulDiv: 'فجّر البالون الذي يحمل الناتج الصحيح قبل صعوده.',
+    descAddSub: 'فجّر البالون الحامل لناتج الجمع أو الطرح.',
     image: stageBalloonPopImg,
     accentBorder: 'border-rose-500/40 hover:border-rose-400',
     btnClass: 'bg-rose-500 hover:bg-rose-400 text-white',
@@ -122,10 +119,9 @@ const STAGES: Array<{
     id: 'penalty_kick',
     stageNum: 4,
     title: 'ركلات الترجيح',
-    subtitleMulDiv: 'المواجهة الحاسمة · فردي أو زوجي',
-    subtitleAddSub: 'المواجهة الحاسمة · جمع وطرح',
-    descMulDiv: 'سدد الكرة داخل الشباك عبر حل مسائل الضرب والقسمة واحسم البطولة.',
-    descAddSub: 'سدد الكرة داخل الشباك عبر حل مسائل الجمع والطرح أمام الحارس.',
+    modeSupport: 'both',
+    descMulDiv: 'سدد الكرة داخل الشباك بحل مسائل الضرب والقسمة.',
+    descAddSub: 'سدد الكرة داخل الشباك بحل مسائل الجمع والطرح.',
     image: stagePenaltyKickImg,
     accentBorder: 'border-emerald-500/40 hover:border-emerald-400',
     btnClass: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950',
@@ -135,10 +131,9 @@ const STAGES: Array<{
     id: 'frog_hop',
     stageNum: 5,
     title: 'قفز الضفدع',
-    subtitleMulDiv: 'عبور النهر · أوراق الزنبق',
-    subtitleAddSub: 'عبور النهر · جمع وطرح',
-    descMulDiv: 'اقفز بالضفدع فوق ورقة الزنبق الحاملة للناتج الصحيح حتى الضفة الذهبية.',
-    descAddSub: 'اقفز بالضفدع فوق الورقة الحاملة لناتج الجمع أو الطرح حتى الضفة الذهبية.',
+    modeSupport: 'solo',
+    descMulDiv: 'اقفز بالضفدع فوق الورقة الصحيحة نحو الشاطئ.',
+    descAddSub: 'اقفز فوق الورقة الحاملة لناتج الجمع أو الطرح.',
     image: stageFrogHopImg,
     accentBorder: 'border-teal-500/40 hover:border-teal-400',
     btnClass: 'bg-teal-500 hover:bg-teal-400 text-slate-950',
@@ -147,11 +142,10 @@ const STAGES: Array<{
   {
     id: 'tug_war',
     stageNum: 6,
-    title: 'شدّ الحبل الرياضي',
-    subtitleMulDiv: 'تحدي القوة · فردي أو ١ ضد ١',
-    subtitleAddSub: 'تحدي القوة · جمع وطرح',
-    descMulDiv: 'اسحب الحبل نحو فريقك مع كل إجابة صحيحة حتى تتجاوز خط الفوز.',
-    descAddSub: 'اسحب الحبل نحو فريقك بحل مسائل الجمع والطرح السريعة قبل منافسك.',
+    title: 'شدّ الحبل',
+    modeSupport: 'both',
+    descMulDiv: 'اسحب الحبل نحو فريقك مع كل إجابة صحيحة.',
+    descAddSub: 'اسحب الحبل بحل مسائل الجمع والطرح السريعة.',
     image: stageTugWarImg,
     accentBorder: 'border-orange-500/40 hover:border-orange-400',
     btnClass: 'bg-orange-500 hover:bg-orange-400 text-slate-950',
@@ -161,10 +155,9 @@ const STAGES: Array<{
     id: 'brick_breaker',
     stageNum: 7,
     title: 'تدمير الطوب',
-    subtitleMulDiv: 'المرحلة الختامية · كرة الطاقة',
-    subtitleAddSub: 'المرحلة الختامية · جمع وطرح',
-    descMulDiv: 'أطلق كرة الطاقة الذهبية لتحطيم الطوب الكريستالي الحامل للإجابة الصحيحة.',
-    descAddSub: 'أطلق كرة الطاقة لتحطيم الطوب الحامل لناتج الجمع أو الطرح الصحيح.',
+    modeSupport: 'solo',
+    descMulDiv: 'حطّم جدار الطوب بحل مسألة كل طوبة بدقة.',
+    descAddSub: 'حطّم جدار الطوب بحل مسائل الجمع والطرح.',
     image: stageBrickBreakerImg,
     accentBorder: 'border-violet-500/40 hover:border-violet-400',
     btnClass: 'bg-violet-500 hover:bg-violet-400 text-white',
@@ -198,7 +191,7 @@ export const GamesHub: React.FC<GamesHubProps> = ({
   const [activeTrack, setActiveTrack] = useState<MathTrack>(initialTrack);
   const [activeStage, setActiveStage] = useState<StageId | null>(initialStage);
   const [soundOn, setSoundOn] = useState<boolean>(true);
-  const [copiedParentLink, setCopiedParentLink] = useState<boolean>(false);
+  const [copiedStudentLink, setCopiedStudentLink] = useState<boolean>(false);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const [allProgress, setAllProgress] = useState<TrackProgressMap>(() => {
     const fresh = createFreshTrackProgress();
@@ -223,6 +216,10 @@ export const GamesHub: React.FC<GamesHubProps> = ({
     }
     return fresh;
   });
+
+  useEffect(() => {
+    setActiveTrack(initialTrack);
+  }, [initialTrack]);
 
   const progress = allProgress[activeTrack];
 
@@ -269,12 +266,11 @@ export const GamesHub: React.FC<GamesHubProps> = ({
     });
   };
 
-  // تشغيل المرحلة المختارة مباشرة ضمن القسم الحالي
   if (activeStage === 'car_race') {
     return (
       <CarRaceGame
         onBack={() => setActiveStage(null)}
-        backLabel="خريطة المراحل"
+        backLabel="المراحل"
         stageNumber={1}
         initialTrack={activeTrack}
         onStageComplete={stars => updateStageProgress('car_race', stars)}
@@ -286,7 +282,7 @@ export const GamesHub: React.FC<GamesHubProps> = ({
     return (
       <DuckHuntGame
         onBack={() => setActiveStage(null)}
-        backLabel="خريطة المراحل"
+        backLabel="المراحل"
         stageNumber={2}
         initialTrack={activeTrack}
         onStageComplete={stars => updateStageProgress('duck_hunt', stars)}
@@ -298,7 +294,7 @@ export const GamesHub: React.FC<GamesHubProps> = ({
     return (
       <BalloonPopGame
         onBack={() => setActiveStage(null)}
-        backLabel="خريطة المراحل"
+        backLabel="المراحل"
         stageNumber={3}
         initialTrack={activeTrack}
         onStageComplete={stars => updateStageProgress('balloon_pop', stars)}
@@ -310,7 +306,7 @@ export const GamesHub: React.FC<GamesHubProps> = ({
     return (
       <PenaltyKickGame
         onBack={() => setActiveStage(null)}
-        backLabel="خريطة المراحل"
+        backLabel="المراحل"
         stageNumber={4}
         initialTrack={activeTrack}
         onStageComplete={stars => updateStageProgress('penalty_kick', stars)}
@@ -322,7 +318,7 @@ export const GamesHub: React.FC<GamesHubProps> = ({
     return (
       <FrogHopGame
         onBack={() => setActiveStage(null)}
-        backLabel="خريطة المراحل"
+        backLabel="المراحل"
         stageNumber={5}
         initialTrack={activeTrack}
         onStageComplete={stars => updateStageProgress('frog_hop', stars)}
@@ -334,7 +330,7 @@ export const GamesHub: React.FC<GamesHubProps> = ({
     return (
       <TugOfWarGame
         onBack={() => setActiveStage(null)}
-        backLabel="خريطة المراحل"
+        backLabel="المراحل"
         stageNumber={6}
         initialTrack={activeTrack}
         onStageComplete={stars => updateStageProgress('tug_war', stars)}
@@ -346,7 +342,7 @@ export const GamesHub: React.FC<GamesHubProps> = ({
     return (
       <BrickBreakerGame
         onBack={() => setActiveStage(null)}
-        backLabel="خريطة المراحل"
+        backLabel="المراحل"
         stageNumber={7}
         initialTrack={activeTrack}
         onStageComplete={stars => updateStageProgress('brick_breaker', stars)}
@@ -359,9 +355,9 @@ export const GamesHub: React.FC<GamesHubProps> = ({
 
   return (
     <div className="min-h-screen bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl">
-      {/* الشريط العلوي */}
-      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2.5 px-4 md:px-8 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      {/* ترويسة علوية مدمجة ومختصرة */}
+      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-1.5 px-3 md:px-6 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
           {!gamesOnly ? (
             <button
               type="button"
@@ -369,25 +365,25 @@ export const GamesHub: React.FC<GamesHubProps> = ({
                 sounds.playTap();
                 onBack();
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
             >
               <ArrowRight className="w-3.5 h-3.5" />
               <span>الرئيسية</span>
             </button>
           ) : (
-            <span className="px-2.5 py-1 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-black whitespace-nowrap">
-              بوابة الألعاب · لولي الأمر والطالب
+            <span className="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-black whitespace-nowrap">
+              تدريب الطالب · قسم الألعاب
             </span>
           )}
-          <div className="flex items-center gap-2">
-            <Gamepad2 className="w-5 h-5 text-amber-400" />
-            <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
-              قسم الألعاب التفاعلية — المراحل
+          <div className="flex items-center gap-1.5">
+            <Gamepad2 className="w-4 h-4 text-amber-400" />
+            <h2 className="text-xs sm:text-sm font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
+              قسم الألعاب التفاعلية
             </h2>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {!gamesOnly && (
             <button
               type="button"
@@ -398,190 +394,124 @@ export const GamesHub: React.FC<GamesHubProps> = ({
                 const ok = await copyToClipboard(link);
                 if (ok) {
                   sounds.playSuccess();
-                  setCopiedParentLink(true);
-                  setTimeout(() => setCopiedParentLink(false), 2600);
+                  setCopiedStudentLink(true);
+                  setTimeout(() => setCopiedStudentLink(false), 2600);
                 }
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black border flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                copiedParentLink
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-black border flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                copiedStudentLink
                   ? 'bg-emerald-500 text-slate-950 border-emerald-400'
                   : 'bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border-cyan-500/35'
               }`}
-              title="نسخ رابط مخصص للألعاب فقط لمشاركته مع أولياء الأمور"
+              title="نسخ رابط تدريب الطالب لمشاركته مباشرة"
             >
-              {copiedParentLink ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
-              <span>{copiedParentLink ? 'تم نسخ رابط الألعاب' : 'نسخ رابط الألعاب للأهالي'}</span>
+              {copiedStudentLink ? <Check className="w-3 h-3" /> : <Share2 className="w-3 h-3" />}
+              <span>{copiedStudentLink ? 'تم نسخ رابط تدريب الطالب' : 'نسخ رابط تدريب الطالب'}</span>
             </button>
           )}
           {completedCount > 0 && (
             <button
               type="button"
               onClick={resetCurrentTrackProgress}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-bold border border-slate-800 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 text-[11px] font-bold border border-slate-800 flex items-center gap-1 cursor-pointer whitespace-nowrap"
               title="بدء مراحل هذا القسم من جديد"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">تصفير المراحل</span>
+              <RotateCcw className="w-3 h-3" />
+              <span className="hidden sm:inline">تصفير</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => setSoundOn(!soundOn)}
-            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
           >
-            {soundOn ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4" />}
+            {soundOn ? <Volume2 className="w-3.5 h-3.5 text-amber-400" /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
         </div>
       </header>
 
-      {/* خريطة المراحل السبعة */}
-      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 max-w-6xl mx-auto w-full my-auto space-y-4">
-        {/* اختيار القسم: الضرب والقسمة أو الجمع والطرح */}
-        <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              sounds.playTap();
-              setActiveTrack('mul_div');
-            }}
-            className={`p-3.5 rounded-2xl border-2 text-right transition-all cursor-pointer flex items-center justify-between gap-3 ${
-              activeTrack === 'mul_div'
-                ? 'bg-gradient-to-l from-amber-500/20 via-slate-900 to-slate-900 border-amber-400 shadow-lg shadow-amber-500/10'
-                : 'bg-slate-900/70 border-slate-800 hover:border-slate-600 opacity-80 hover:opacity-100'
-            }`}
-          >
-            <div className="space-y-0.5">
-              <div className="text-base sm:text-lg font-black text-white font-['El_Messiri',serif]">
-                قسم الضرب والقسمة
-              </div>
-              <div className="text-xs font-bold text-slate-300">
-                جداول الضرب (١–١٢) والقسمة عبر ٧ ألعاب تفاعلية
-              </div>
-            </div>
-            <div
-              className={`w-12 h-12 rounded-xl flex items-center justify-center font-mono font-black text-lg shrink-0 border ${
+      <main className="flex-1 flex flex-col items-center justify-center p-3 sm:p-4 max-w-6xl mx-auto w-full my-auto space-y-3">
+        {/* شريط اختيار القسم + ملخص التقدم + دلالات الرموز في صف مدمج */}
+        <div className="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-2.5 sm:px-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          {/* التبديل السريع بين القسمين من الخارج */}
+          <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playTap();
+                setActiveTrack('mul_div');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                 activeTrack === 'mul_div'
-                  ? 'bg-amber-500 text-slate-950 border-amber-300'
-                  : 'bg-slate-800 text-amber-300 border-slate-700'
+                  ? 'bg-amber-500 text-slate-950 shadow'
+                  : 'text-slate-300 hover:bg-slate-800'
               }`}
             >
-              × ÷
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              sounds.playTap();
-              setActiveTrack('add_sub');
-            }}
-            className={`p-3.5 rounded-2xl border-2 text-right transition-all cursor-pointer flex items-center justify-between gap-3 ${
-              activeTrack === 'add_sub'
-                ? 'bg-gradient-to-l from-emerald-500/20 via-slate-900 to-slate-900 border-emerald-400 shadow-lg shadow-emerald-500/10'
-                : 'bg-slate-900/70 border-slate-800 hover:border-slate-600 opacity-80 hover:opacity-100'
-            }`}
-          >
-            <div className="space-y-0.5">
-              <div className="text-base sm:text-lg font-black text-white font-['El_Messiri',serif]">
-                قسم الجمع والطرح
-              </div>
-              <div className="text-xs font-bold text-slate-300">
-                جمع وطرح (رقم، رقمين، ٣ أرقام) عبر نفس الألعاب السبعة
-              </div>
-            </div>
-            <div
-              className={`w-12 h-12 rounded-xl flex items-center justify-center font-mono font-black text-lg shrink-0 border ${
+              <span className="font-mono">× ÷</span>
+              <span>الضرب والقسمة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playTap();
+                setActiveTrack('add_sub');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                 activeTrack === 'add_sub'
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-300'
-                  : 'bg-slate-800 text-emerald-300 border-slate-700'
+                  ? 'bg-emerald-500 text-slate-950 shadow'
+                  : 'text-slate-300 hover:bg-slate-800'
               }`}
             >
-              + −
-            </div>
-          </button>
-        </div>
-
-        {/* ملخص التقدم في المراحل */}
-        <div className="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-white font-['El_Messiri',serif]">
-              {activeTrack === 'mul_div'
-                ? 'رحلة أبطال الضرب والقسمة'
-                : 'رحلة أبطال الجمع والطرح'}
-            </h1>
-            <p className="text-xs text-slate-400 font-bold mt-0.5">
-              {activeTrack === 'mul_div'
-                ? 'سبع مراحل مشوّقة — اختر أي لعبة وتحكم بجداول الضرب والقسمة بسهولة'
-                : 'سبع مراحل مشوّقة — تحكم بالجمع والطرح (رقم من رقم، رقمين من رقمين، ٣ أرقام) بسهولة'}
-            </p>
+              <span className="font-mono">+ −</span>
+              <span>الجمع والطرح</span>
+            </button>
           </div>
 
-          <div className="flex items-center gap-5 text-xs font-bold font-mono">
-            <div className="flex items-center gap-1.5 text-emerald-400">
-              <Trophy className="w-4 h-4" />
-              <span>المراحل المنجزة: {toHindi(completedCount)} / {toHindi(STAGES.length)}</span>
+          {/* مفتاح رموز الألعاب الفردية والزوجية + المراحل والنجوم */}
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold">
+            <div className="flex items-center gap-2 text-slate-300">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-cyan-300">
+                <User className="w-3 h-3" />
+                <span>فردي فقط</span>
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 border border-amber-500/30 text-amber-300">
+                <Users className="w-3 h-3" />
+                <span>فردي وزوجي</span>
+              </span>
             </div>
-            <span className="text-slate-700">|</span>
-            <div className="flex items-center gap-1.5 text-amber-400">
-              <Star className="w-4 h-4 fill-amber-400" />
-              <span>النجوم: {toHindi(totalStars)} / {toHindi(STAGES.length * 3)}</span>
+
+            <div className="flex items-center gap-3 font-mono">
+              <span className="flex items-center gap-1 text-emerald-400">
+                <Trophy className="w-3.5 h-3.5" />
+                <span>{toHindi(completedCount)}/{toHindi(STAGES.length)}</span>
+              </span>
+              <span className="flex items-center gap-1 text-amber-400">
+                <Star className="w-3.5 h-3.5 fill-amber-400" />
+                <span>{toHindi(totalStars)}/{toHindi(STAGES.length * 3)}</span>
+              </span>
             </div>
           </div>
         </div>
 
-        {/* شريط تسلسل المراحل البصري */}
-        <div className="w-full hidden sm:flex flex-wrap items-center justify-center gap-x-2 gap-y-2 px-3 py-2 text-[11px] font-black text-slate-300 bg-slate-900/50 border border-slate-800/80 rounded-2xl">
-          {STAGES.map((st, idx) => {
-            const done = progress[st.id]?.completed;
-            return (
-              <React.Fragment key={st.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sounds.playTap();
-                    setActiveStage(st.id);
-                  }}
-                  className="flex items-center gap-1.5 px-2 py-1 rounded-xl hover:bg-slate-800/80 hover:text-amber-300 transition-colors cursor-pointer"
-                >
-                  <span
-                    className={`w-6 h-6 rounded-lg flex items-center justify-center font-mono text-[11px] border ${
-                      done
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-300'
-                        : 'bg-slate-800 text-amber-300 border-slate-700'
-                    }`}
-                  >
-                    {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : toHindi(st.stageNum)}
-                  </span>
-                  <span className="whitespace-nowrap">{st.title}</span>
-                </button>
-                {idx < STAGES.length - 1 && (
-                  <div className="w-4 h-0.5 bg-slate-800 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full transition-all ${
-                        done ? 'bg-emerald-500 w-full' : 'w-0'
-                      }`}
-                    />
-                  </div>
-                )}
-              </React.Fragment>
-            );
-          })}
-        </div>
-
-        {/* شبكة مربعات الألعاب المصغرة الجذابة مع صورة كل لعبة */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+        {/* شبكة مربعات الألعاب المصغرة والمدمجة */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3 w-full">
           {STAGES.map(stage => {
             const stProg = progress[stage.id] || { completed: false, stars: 0 };
             const isBroken = brokenImages[stage.id];
+            const isBoth = stage.modeSupport === 'both';
 
             return (
               <motion.div
                 key={stage.id}
-                whileHover={{ y: -3 }}
-                className={`bg-slate-900 border-2 ${stage.accentBorder} rounded-2xl overflow-hidden shadow-xl flex flex-col justify-between transition-all`}
+                whileHover={{ y: -2 }}
+                onClick={() => {
+                  sounds.playTap();
+                  setActiveStage(stage.id);
+                }}
+                className={`bg-slate-900 border ${stage.accentBorder} rounded-xl overflow-hidden shadow-lg flex flex-col justify-between transition-all cursor-pointer group`}
               >
-                {/* صورة اللعبة داخل المربع */}
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-950">
+                {/* صورة مصغرة مدمجة للعبة */}
+                <div className="relative h-24 sm:h-28 w-full overflow-hidden bg-slate-950">
                   {!isBroken ? (
                     <img
                       src={stage.image}
@@ -590,35 +520,48 @@ export const GamesHub: React.FC<GamesHubProps> = ({
                       onError={() =>
                         setBrokenImages(prev => ({ ...prev, [stage.id]: true }))
                       }
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                   ) : (
                     <div
                       className={`w-full h-full bg-gradient-to-br ${stage.fallbackGradient} flex items-center justify-center`}
                     >
                       {stage.id === 'car_race' ? (
-                        <Car className="w-12 h-12 text-amber-300" />
+                        <Car className="w-8 h-8 text-amber-300" />
                       ) : stage.id === 'duck_hunt' ? (
-                        <Target className="w-12 h-12 text-cyan-300" />
+                        <Target className="w-8 h-8 text-cyan-300" />
                       ) : stage.id === 'brick_breaker' ? (
-                        <Sparkles className="w-12 h-12 text-violet-300" />
+                        <Sparkles className="w-8 h-8 text-violet-300" />
                       ) : (
-                        <Award className="w-12 h-12 text-emerald-300" />
+                        <Award className="w-8 h-8 text-emerald-300" />
                       )}
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
 
-                  {/* رقم المرحلة وحالة الإنجاز على حافة الصورة */}
-                  <div className="absolute bottom-2 right-3 left-3 flex items-center justify-between text-xs font-black">
+                  {/* رمز فردي فقط / فردي وزوجي أعلى اليسار */}
+                  <div
+                    title={isBoth ? 'تُعلب فردي وزوجي (١ ضد ١)' : 'لعبة فردية فقط'}
+                    className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-black flex items-center gap-1 border backdrop-blur-sm ${
+                      isBoth
+                        ? 'bg-amber-500/90 text-slate-950 border-amber-200'
+                        : 'bg-slate-900/85 text-cyan-300 border-cyan-500/40'
+                    }`}
+                  >
+                    {isBoth ? <Users className="w-3 h-3" /> : <User className="w-3 h-3" />}
+                    <span>{isBoth ? 'فردي / زوجي' : 'فردي'}</span>
+                  </div>
+
+                  {/* رقم المرحلة والنجوم */}
+                  <div className="absolute bottom-1.5 right-2 left-2 flex items-center justify-between text-[10px] font-black">
                     <span className="text-white drop-shadow">
-                      المرحلة {toHindi(stage.stageNum)}
+                      مرحلة {toHindi(stage.stageNum)}
                     </span>
                     <div className="flex items-center gap-0.5">
                       {[1, 2, 3].map(starIdx => (
                         <Star
                           key={starIdx}
-                          className={`w-3.5 h-3.5 ${
+                          className={`w-3 h-3 ${
                             starIdx <= stProg.stars
                               ? 'text-amber-400 fill-amber-400'
                               : 'text-slate-500/70'
@@ -629,30 +572,28 @@ export const GamesHub: React.FC<GamesHubProps> = ({
                   </div>
                 </div>
 
-                {/* تفاصيل ومحتوى مختصر داخل المربع */}
-                <div className="p-3.5 flex-1 flex flex-col justify-between space-y-3 text-right">
-                  <div className="space-y-1">
-                    <div className="text-[11px] font-bold text-slate-400">
-                      {activeTrack === 'mul_div' ? stage.subtitleMulDiv : stage.subtitleAddSub}
-                    </div>
-                    <h3 className="text-base font-black text-white font-['El_Messiri',serif] leading-snug">
+                {/* تفاصيل مصغرة وزر تشغيل مدمج */}
+                <div className="p-2.5 flex-1 flex flex-col justify-between space-y-2 text-right">
+                  <div>
+                    <h3 className="text-sm font-black text-white font-['El_Messiri',serif] leading-tight truncate">
                       {stage.title}
                     </h3>
-                    <p className="text-xs text-slate-300 font-medium leading-relaxed line-clamp-2">
+                    <p className="text-[11px] text-slate-400 font-medium line-clamp-1 mt-0.5">
                       {activeTrack === 'mul_div' ? stage.descMulDiv : stage.descAddSub}
                     </p>
                   </div>
 
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={e => {
+                      e.stopPropagation();
                       sounds.playTap();
                       setActiveStage(stage.id);
                     }}
-                    className={`w-full py-2.5 px-3 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap ${stage.btnClass}`}
+                    className={`w-full py-1.5 px-2.5 rounded-lg font-black text-[11px] flex items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer whitespace-nowrap ${stage.btnClass}`}
                   >
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>{stProg.completed ? 'العب مجدداً' : `ابدأ المرحلة ${toHindi(stage.stageNum)}`}</span>
+                    <Play className="w-3 h-3 fill-current" />
+                    <span>{stProg.completed ? 'العب مجدداً' : 'ابدأ اللعب'}</span>
                   </button>
                 </div>
               </motion.div>
@@ -661,8 +602,8 @@ export const GamesHub: React.FC<GamesHubProps> = ({
         </div>
       </main>
 
-      <footer className="py-2.5 text-center border-t border-slate-900 bg-slate-950/70">
-        <span className="text-xs text-slate-300 font-bold">
+      <footer className="py-1.5 text-center border-t border-slate-900 bg-slate-950/70">
+        <span className="text-[11px] text-slate-300 font-bold">
           <span className="text-amber-400 font-black">مدارس رياض الإبداع</span>
           <span className="mx-2 text-slate-600">•</span>
           <span>أ/ أسامة إبراهيم</span>

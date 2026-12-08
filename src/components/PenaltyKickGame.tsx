@@ -461,7 +461,7 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
   const [playerMode, setPlayerMode] = useState<PlayerMode>('dual');
   const [inputMode, setInputMode] = useState<InputMode>('choices');
   const [mathTrack, setMathTrack] = useState<MathTrack>(initialTrack);
-  const [opMode, setOpMode] = useState<MulDivOpMode>('mixed');
+  const [opMode, setOpMode] = useState<MulDivOpMode>('multi');
   const [selectedTables, setSelectedTables] = useState<number[]>([2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const [addSubConfig, setAddSubConfig] = useState<AddSubConfig>(DEFAULT_ADD_SUB_CONFIG);
   const [shotsPerPlayer, setShotsPerPlayer] = useState<number>(5);
@@ -707,25 +707,25 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
         phase === 'playing' ? 'h-dvh max-h-dvh overflow-hidden' : 'min-h-screen'
       } bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl`}
     >
-      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-2 px-4 md:px-6 flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2.5">
+      <header className="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md py-1 px-3 md:px-5 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => {
               sounds.playTap();
               onBack();
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowRight className="w-3.5 h-3.5" />
             <span>{backLabel}</span>
           </button>
-          <h2 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
+          <h2 className="text-xs sm:text-sm font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
             المرحلة {toHindi(stageNumber)}: ⚽ ركلات الترجيح
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {phase === 'playing' && (
             <button
               type="button"
@@ -733,7 +733,7 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                 sounds.playTap();
                 setPhase('setup');
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Settings className="w-3.5 h-3.5 text-amber-400" />
               <span className="hidden sm:inline">الإعدادات</span>
@@ -743,16 +743,16 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
             type="button"
             onClick={toggleFullscreen}
             title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
-            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
           >
-            {isFullscreen ? <Minimize2 className="w-4 h-4 text-cyan-400" /> : <Maximize2 className="w-4 h-4" />}
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-cyan-400" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
           <button
             type="button"
             onClick={() => setSoundOn(!soundOn)}
-            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
           >
-            {soundOn ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4" />}
+            {soundOn ? <Volume2 className="w-3.5 h-3.5 text-amber-400" /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
         </div>
       </header>
@@ -928,55 +928,411 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
 
         {/* ٢. شاشة المباراة الاحترافية */}
         {phase === 'playing' && currentQ && (
-          <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
-            {/* شريط النتائج */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div
-                  className={`px-2.5 py-1 rounded-xl text-xs font-black border ${
-                    currentSide === 'p1'
-                      ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-md'
-                      : 'bg-slate-800 text-amber-300 border-slate-700'
-                  }`}
-                >
-                  {p1Name}
+          playerMode === 'dual' ? (
+            /* وضع الزوجي: مكانان يميناً ويساراً والملعب في المنتصف، والسؤال يظهر للطالب المسدد فقط */
+            <div className="w-full flex-1 min-h-0 grid grid-cols-2 lg:grid-cols-12 gap-2">
+              {/* مكان الطالب الأول (اليمين في RTL) */}
+              <div
+                className={`order-2 lg:order-1 lg:col-span-3 rounded-2xl border-2 p-2.5 flex flex-col justify-between gap-2 transition-all min-h-0 ${
+                  currentSide === 'p1'
+                    ? 'bg-slate-900 border-amber-400 shadow-[0_0_25px_rgba(251,191,36,0.18)]'
+                    : 'bg-slate-900/60 border-slate-800 opacity-75'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1.5 border-b border-slate-800 pb-2 shrink-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">
+                      {p1Name}
+                    </span>
+                    <div className="min-w-0">
+                      <span className="text-xs font-black text-amber-300 block truncate">المتسابق {p1Name}</span>
+                      <div className="flex flex-wrap gap-0.5 mt-0.5">
+                        {Array.from({ length: Math.max(shotsPerPlayer, p1History.length) }).map((_, i) => {
+                          const res = p1History[i];
+                          return (
+                            <span
+                              key={i}
+                              className={`w-3 h-3 rounded-full border flex items-center justify-center text-[7px] font-black ${
+                                res === 'goal'
+                                  ? 'bg-emerald-500 border-emerald-200 text-slate-950'
+                                  : res === 'miss'
+                                  ? 'bg-rose-600 border-rose-300 text-white'
+                                  : 'bg-slate-950 border-slate-700'
+                              }`}
+                            >
+                              {res === 'goal' ? '✓' : res === 'miss' ? '✕' : ''}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-2xl font-black font-mono text-amber-400 tabular-nums">
+                    {toHindi(p1Goals)}
+                  </span>
                 </div>
-                <span className="text-2xl font-black font-mono text-amber-400 tabular-nums">
-                  {toHindi(p1Goals)}
-                </span>
-                <div className="flex gap-1">
-                  {Array.from({ length: Math.max(shotsPerPlayer, p1History.length) }).map((_, i) => {
-                    const res = p1History[i];
-                    return (
-                      <span
-                        key={i}
-                        className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center text-[8px] font-black ${
-                          res === 'goal'
-                            ? 'bg-emerald-500 border-emerald-200 text-slate-950'
-                            : res === 'miss'
-                            ? 'bg-rose-600 border-rose-300 text-white'
-                            : 'bg-slate-950 border-slate-700'
+
+                {currentSide === 'p1' ? (
+                  <div className="flex-1 flex flex-col justify-center gap-2 min-h-0">
+                    <div className="text-center">
+                      <span className="inline-block text-[10px] font-black bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded-full mb-1">
+                        ⚡ دورك للتسديد الآن
+                      </span>
+                      <div dir="ltr" className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider py-1 bg-slate-950 rounded-xl border border-amber-500/30">
+                        {toHindi(currentQ.a)} <span className="text-amber-400">{currentQ.op}</span> {toHindi(currentQ.b)} = <span className="text-emerald-400">؟</span>
+                      </div>
+                    </div>
+
+                    {inputMode === 'choices' ? (
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {currentQ.options.map((opt, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => handleShoot(opt)}
+                            className="py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-amber-400 hover:text-slate-950 border-2 border-slate-700 hover:border-amber-200 font-mono font-black text-lg sm:text-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                          >
+                            {toHindi(opt)}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <form
+                          onSubmit={e => {
+                            e.preventDefault();
+                            const cleaned = normalizeDigits(typedInput);
+                            if (cleaned) handleShoot(parseInt(cleaned, 10));
+                          }}
+                          className="flex items-center gap-1.5"
+                        >
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            autoFocus
+                            value={typedInput ? toHindi(typedInput) : ''}
+                            onChange={e => setTypedInput(normalizeDigits(e.target.value).slice(0, 4))}
+                            placeholder="الناتج..."
+                            className="flex-1 min-w-0 bg-slate-950 border-2 border-slate-700 focus:border-amber-400 rounded-xl px-2 py-1.5 text-center font-mono font-black text-xl text-white outline-none"
+                          />
+                          <button
+                            type="submit"
+                            disabled={!typedInput || isLocked}
+                            className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-40"
+                          >
+                            سدد ⚽
+                          </button>
+                        </form>
+                        <div className="grid grid-cols-4 gap-1" dir="ltr">
+                          {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map(d => (
+                            <button
+                              key={d}
+                              type="button"
+                              disabled={isLocked}
+                              onClick={() => appendDigit(d)}
+                              className="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 font-mono font-black text-xs text-white border border-slate-700 cursor-pointer"
+                            >
+                              {toHindi(d)}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => setTypedInput(prev => prev.slice(0, -1))}
+                            className="col-span-2 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 font-black text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <Delete className="w-3 h-3" />
+                            <span>مسح</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center p-2 bg-slate-950/60 rounded-xl border border-slate-800/80 gap-1.5">
+                    <span className="text-2xl">⏳</span>
+                    <span className="text-xs font-black text-slate-300">انتظر دورك...</span>
+                    <span className="text-[11px] font-bold text-cyan-300">
+                      يسدد الآن: {p2Name}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* ملعب المرمى الاحترافي في المنتصف */}
+              <div className="order-1 lg:order-2 col-span-2 lg:col-span-6 flex flex-col gap-1.5 min-h-0">
+                <div className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1 flex items-center justify-between text-[11px] font-black shrink-0">
+                  <span className="text-amber-300">{p1Name}: {toHindi(p1Goals)}</span>
+                  <span className="text-slate-200 flex items-center gap-1">
+                    {isTiebreaker && <Zap className="w-3.5 h-3.5 text-amber-400" />}
+                    <span>{isTiebreaker ? 'الهدف الذهبي · ' : ''}دور التسديد: {activePlayerName}</span>
+                  </span>
+                  <span className="text-cyan-300">{p2Name}: {toHindi(p2Goals)}</span>
+                </div>
+
+                <div
+                  dir="ltr"
+                  className="relative w-full flex-1 min-h-[210px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 shadow-2xl select-none"
+                >
+                  <div className="absolute top-0 left-10 w-24 h-16 bg-amber-200/15 blur-xl rounded-full pointer-events-none" />
+                  <div className="absolute top-0 right-10 w-24 h-16 bg-sky-200/15 blur-xl rounded-full pointer-events-none" />
+
+                  <div
+                    className="absolute inset-x-0 bottom-0 h-[50%] border-t-2 border-white/45"
+                    style={{
+                      backgroundImage:
+                        'repeating-linear-gradient(90deg, rgba(16,185,129,0.3) 0 46px, rgba(5,150,105,0.22) 46px 92px)'
+                    }}
+                  />
+
+                  <div className="relative w-full max-w-[540px] h-full mx-auto">
+                    <div className="absolute top-[50%] left-[8%] right-[8%] h-[22%] border-t-2 border-x-2 border-white/40 pointer-events-none" />
+                    <div className="absolute top-[78%] left-1/2 -translate-x-1/2 w-3.5 h-1.5 rounded-full bg-white/85 pointer-events-none" />
+
+                    <motion.div
+                      animate={
+                        shotPhase === 'goal'
+                          ? { scale: [1, 1.03, 0.99, 1], x: [0, -3, 3, 0] }
+                          : { scale: 1, x: 0 }
+                      }
+                      transition={{ duration: 0.4 }}
+                      className={`absolute top-[11%] left-[13%] w-[74%] h-[42%] rounded-t-md pointer-events-none ${
+                        shotPhase === 'goal' ? 'bg-emerald-400/15' : 'bg-white/5'
+                      }`}
+                      style={{
+                        backgroundImage:
+                          'repeating-linear-gradient(0deg, transparent 0 11px, rgba(255,255,255,0.18) 11px 12px), repeating-linear-gradient(90deg, transparent 0 11px, rgba(255,255,255,0.18) 11px 12px)'
+                      }}
+                    />
+
+                    <motion.div
+                      animate={{
+                        left: ballPos.left,
+                        top: ballPos.top,
+                        scale: ballPos.scale
+                      }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: shotPhase === 'goal' ? 155 : 195,
+                        damping: shotPhase === 'goal' ? 16 : 18
+                      }}
+                      className={`absolute -translate-x-1/2 -translate-y-1/2 ${
+                        shotPhase === 'goal' ? 'z-15' : 'z-30'
+                      }`}
+                    >
+                      <ProSoccerBall
+                        isFlying={shotPhase === 'kicking' || shotPhase === 'goal' || shotPhase === 'saving'}
+                        isRocket={isRocketShot}
+                      />
+                    </motion.div>
+
+                    <motion.div
+                      animate={{
+                        left: ballPos.left,
+                        top: shotPhase === 'goal' ? '51%' : shotPhase === 'saving' ? '52%' : '81%',
+                        opacity: shotPhase === 'goal' ? 0.25 : 0.5,
+                        scale: shotPhase === 'goal' ? 0.55 : 1
+                      }}
+                      transition={{ duration: 0.42, ease: 'easeOut' }}
+                      className="absolute -translate-x-1/2 w-10 h-2.5 bg-black rounded-full blur-[2px] z-10 pointer-events-none"
+                    />
+
+                    <motion.div
+                      animate={
+                        shotPhase === 'goal'
+                          ? { scale: [1, 1.02, 0.99, 1], x: [0, -2, 2, 0] }
+                          : { scale: 1, x: 0 }
+                      }
+                      transition={{ duration: 0.35 }}
+                      className="absolute top-[11%] left-[13%] w-[74%] h-[42%] border-t-[6px] border-x-[6px] border-white rounded-t-md shadow-[0_0_24px_rgba(255,255,255,0.22)] pointer-events-none z-20"
+                    />
+
+                    <div className="absolute top-[25%] left-1/2 -translate-x-1/2 z-25">
+                      <ProGoalkeeper shotPhase={shotPhase} corner={shotCorner} />
+                    </div>
+
+                    <div className="absolute bottom-1 left-[36%] -translate-x-1/2 z-35">
+                      <StrikerBackView
+                        side={currentSide}
+                        state={strikerState}
+                        playerName={activePlayerName}
+                      />
+                    </div>
+                  </div>
+
+                  <AnimatePresence>
+                    {feedback && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -12, scale: 0.9 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        dir="rtl"
+                        className={`absolute top-2.5 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-2xl border-2 shadow-2xl z-40 text-center min-w-[230px] ${
+                          feedback.isGoal
+                            ? 'bg-gradient-to-r from-emerald-500 via-lime-400 to-emerald-500 text-slate-950 border-white'
+                            : 'bg-rose-600/95 text-white border-rose-300'
                         }`}
                       >
-                        {res === 'goal' ? '✓' : res === 'miss' ? '✕' : ''}
-                      </span>
-                    );
-                  })}
+                        <div className="text-sm font-black flex items-center justify-center gap-1.5">
+                          {feedback.isGoal ? (
+                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                          ) : (
+                            <XCircle className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>{feedback.title}</span>
+                        </div>
+                        <div className="text-[11px] font-bold opacity-90">{feedback.subtitle}</div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
 
-              <div className="text-xs font-black text-slate-200 bg-slate-950 px-3 py-1 rounded-xl border border-slate-800 flex items-center gap-1.5">
-                {isTiebreaker && <Zap className="w-3.5 h-3.5 text-amber-400" />}
-                <span>
-                  {isTiebreaker ? 'الهدف الذهبي · ' : ''}المسدّد: {activePlayerName}
-                </span>
-              </div>
+              {/* مكان الطالب الثاني (اليسار في RTL) */}
+              <div
+                className={`order-3 lg:order-3 lg:col-span-3 rounded-2xl border-2 p-2.5 flex flex-col justify-between gap-2 transition-all min-h-0 ${
+                  currentSide === 'p2'
+                    ? 'bg-slate-900 border-cyan-400 shadow-[0_0_25px_rgba(34,211,238,0.18)]'
+                    : 'bg-slate-900/60 border-slate-800 opacity-75'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1.5 border-b border-slate-800 pb-2 shrink-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="w-7 h-7 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">
+                      {p2Name}
+                    </span>
+                    <div className="min-w-0">
+                      <span className="text-xs font-black text-cyan-300 block truncate">المتسابق {p2Name}</span>
+                      <div className="flex flex-wrap gap-0.5 mt-0.5">
+                        {Array.from({ length: Math.max(shotsPerPlayer, p2History.length) }).map((_, i) => {
+                          const res = p2History[i];
+                          return (
+                            <span
+                              key={i}
+                              className={`w-3 h-3 rounded-full border flex items-center justify-center text-[7px] font-black ${
+                                res === 'goal'
+                                  ? 'bg-emerald-500 border-emerald-200 text-slate-950'
+                                  : res === 'miss'
+                                  ? 'bg-rose-600 border-rose-300 text-white'
+                                  : 'bg-slate-950 border-slate-700'
+                              }`}
+                            >
+                              {res === 'goal' ? '✓' : res === 'miss' ? '✕' : ''}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-2xl font-black font-mono text-cyan-400 tabular-nums">
+                    {toHindi(p2Goals)}
+                  </span>
+                </div>
 
-              {playerMode === 'dual' && (
+                {currentSide === 'p2' ? (
+                  <div className="flex-1 flex flex-col justify-center gap-2 min-h-0">
+                    <div className="text-center">
+                      <span className="inline-block text-[10px] font-black bg-cyan-400 text-slate-950 px-2.5 py-0.5 rounded-full mb-1">
+                        ⚡ دورك للتسديد الآن
+                      </span>
+                      <div dir="ltr" className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider py-1 bg-slate-950 rounded-xl border border-cyan-500/30">
+                        {toHindi(currentQ.a)} <span className="text-cyan-400">{currentQ.op}</span> {toHindi(currentQ.b)} = <span className="text-emerald-400">؟</span>
+                      </div>
+                    </div>
+
+                    {inputMode === 'choices' ? (
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {currentQ.options.map((opt, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => handleShoot(opt)}
+                            className="py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-cyan-400 hover:text-slate-950 border-2 border-slate-700 hover:border-cyan-200 font-mono font-black text-lg sm:text-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                          >
+                            {toHindi(opt)}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <form
+                          onSubmit={e => {
+                            e.preventDefault();
+                            const cleaned = normalizeDigits(typedInput);
+                            if (cleaned) handleShoot(parseInt(cleaned, 10));
+                          }}
+                          className="flex items-center gap-1.5"
+                        >
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            autoFocus
+                            value={typedInput ? toHindi(typedInput) : ''}
+                            onChange={e => setTypedInput(normalizeDigits(e.target.value).slice(0, 4))}
+                            placeholder="الناتج..."
+                            className="flex-1 min-w-0 bg-slate-950 border-2 border-slate-700 focus:border-cyan-400 rounded-xl px-2 py-1.5 text-center font-mono font-black text-xl text-white outline-none"
+                          />
+                          <button
+                            type="submit"
+                            disabled={!typedInput || isLocked}
+                            className="px-3 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-40"
+                          >
+                            سدد ⚽
+                          </button>
+                        </form>
+                        <div className="grid grid-cols-4 gap-1" dir="ltr">
+                          {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map(d => (
+                            <button
+                              key={d}
+                              type="button"
+                              disabled={isLocked}
+                              onClick={() => appendDigit(d)}
+                              className="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 font-mono font-black text-xs text-white border border-slate-700 cursor-pointer"
+                            >
+                              {toHindi(d)}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => setTypedInput(prev => prev.slice(0, -1))}
+                            className="col-span-2 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 font-black text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <Delete className="w-3 h-3" />
+                            <span>مسح</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center p-2 bg-slate-950/60 rounded-xl border border-slate-800/80 gap-1.5">
+                    <span className="text-2xl">⏳</span>
+                    <span className="text-xs font-black text-slate-300">انتظر دورك...</span>
+                    <span className="text-[11px] font-bold text-amber-300">
+                      يسدد الآن: {p1Name}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            /* الوضع الفردي: الملعب الواسع وفي الأسفل منطقة السؤال */
+            <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
+              {/* شريط النتائج الفردي */}
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2 shadow-lg shrink-0">
                 <div className="flex items-center gap-2.5">
+                  <div className="px-2.5 py-1 rounded-xl text-xs font-black border bg-amber-400 text-slate-950 border-amber-200 shadow-md">
+                    {p1Name}
+                  </div>
+                  <span className="text-2xl font-black font-mono text-amber-400 tabular-nums">
+                    {toHindi(p1Goals)}
+                  </span>
                   <div className="flex gap-1">
-                    {Array.from({ length: Math.max(shotsPerPlayer, p2History.length) }).map((_, i) => {
-                      const res = p2History[i];
+                    {Array.from({ length: Math.max(shotsPerPlayer, p1History.length) }).map((_, i) => {
+                      const res = p1History[i];
                       return (
                         <span
                           key={i}
@@ -993,230 +1349,211 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                       );
                     })}
                   </div>
-                  <span className="text-2xl font-black font-mono text-cyan-400 tabular-nums">
-                    {toHindi(p2Goals)}
-                  </span>
-                  <div
-                    className={`px-2.5 py-1 rounded-xl text-xs font-black border ${
-                      currentSide === 'p2'
-                        ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow-md'
-                        : 'bg-slate-800 text-cyan-300 border-slate-700'
-                    }`}
-                  >
-                    {p2Name}
-                  </div>
                 </div>
-              )}
-            </div>
 
-            {/* ملعب المرمى الاحترافي — منظور خلفي كامل نحو الشباك */}
-            <div
-              dir="ltr"
-              className="relative w-full flex-1 min-h-[210px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 shadow-2xl select-none"
-            >
-              {/* أضواء الملعب العلوية */}
-              <div className="absolute top-0 left-10 w-24 h-16 bg-amber-200/15 blur-xl rounded-full pointer-events-none" />
-              <div className="absolute top-0 right-10 w-24 h-16 bg-sky-200/15 blur-xl rounded-full pointer-events-none" />
+                <div className="text-xs font-black text-slate-200 bg-slate-950 px-3 py-1 rounded-xl border border-slate-800 flex items-center gap-1.5">
+                  <span>الركلة {toHindi(turnIndex + 1)} من {toHindi(questions.length)}</span>
+                </div>
+              </div>
 
-              {/* أرضية العشب بخطوط متناوبة */}
+              {/* ملعب المرمى الاحترافي */}
               <div
-                className="absolute inset-x-0 bottom-0 h-[50%] border-t-2 border-white/45"
-                style={{
-                  backgroundImage:
-                    'repeating-linear-gradient(90deg, rgba(16,185,129,0.3) 0 46px, rgba(5,150,105,0.22) 46px 92px)'
-                }}
-              />
+                dir="ltr"
+                className="relative w-full flex-1 min-h-[210px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 shadow-2xl select-none"
+              >
+                <div className="absolute top-0 left-10 w-24 h-16 bg-amber-200/15 blur-xl rounded-full pointer-events-none" />
+                <div className="absolute top-0 right-10 w-24 h-16 bg-sky-200/15 blur-xl rounded-full pointer-events-none" />
 
-              {/* مسرح الحركة المتناسق (عرض ثابت متمركز لتطابق الكرة مع الزوايا وقفازات الحارس 100%) */}
-              <div className="relative w-full max-w-[540px] h-full mx-auto">
-                {/* خط منطقة الجزاء ونقطة الركلة */}
-                <div className="absolute top-[50%] left-[8%] right-[8%] h-[22%] border-t-2 border-x-2 border-white/40 pointer-events-none" />
-                <div className="absolute top-[78%] left-1/2 -translate-x-1/2 w-3.5 h-1.5 rounded-full bg-white/85 pointer-events-none" />
-
-                {/* عمق الشباك الخلفية للمرمى (تظهر خلف الكرة عندما تدخل الكرة داخل المرمى!) */}
-                <motion.div
-                  animate={
-                    shotPhase === 'goal'
-                      ? { scale: [1, 1.03, 0.99, 1], x: [0, -3, 3, 0] }
-                      : { scale: 1, x: 0 }
-                  }
-                  transition={{ duration: 0.4 }}
-                  className={`absolute top-[11%] left-[13%] w-[74%] h-[42%] rounded-t-md pointer-events-none ${
-                    shotPhase === 'goal' ? 'bg-emerald-400/15' : 'bg-white/5'
-                  }`}
+                <div
+                  className="absolute inset-x-0 bottom-0 h-[50%] border-t-2 border-white/45"
                   style={{
                     backgroundImage:
-                      'repeating-linear-gradient(0deg, transparent 0 11px, rgba(255,255,255,0.18) 11px 12px), repeating-linear-gradient(90deg, transparent 0 11px, rgba(255,255,255,0.18) 11px 12px)'
+                      'repeating-linear-gradient(90deg, rgba(16,185,129,0.3) 0 46px, rgba(5,150,105,0.22) 46px 92px)'
                   }}
                 />
 
-                {/* الكرة المتحركة (z-15 عند دخول المرمى فتدخل فعلاً داخل إطار العارضة والشباك، وz-30 أثناء الطيران والتصدي) */}
-                <motion.div
-                  animate={{
-                    left: ballPos.left,
-                    top: ballPos.top,
-                    scale: ballPos.scale
-                  }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: shotPhase === 'goal' ? 155 : 195,
-                    damping: shotPhase === 'goal' ? 16 : 18
-                  }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 ${
-                    shotPhase === 'goal' ? 'z-15' : 'z-30'
-                  }`}
-                >
-                  <ProSoccerBall
-                    isFlying={shotPhase === 'kicking' || shotPhase === 'goal' || shotPhase === 'saving'}
-                    isRocket={isRocketShot}
-                  />
-                </motion.div>
+                <div className="relative w-full max-w-[540px] h-full mx-auto">
+                  <div className="absolute top-[50%] left-[8%] right-[8%] h-[22%] border-t-2 border-x-2 border-white/40 pointer-events-none" />
+                  <div className="absolute top-[78%] left-1/2 -translate-x-1/2 w-3.5 h-1.5 rounded-full bg-white/85 pointer-events-none" />
 
-                {/* ظل الكرة على العشب */}
-                <motion.div
-                  animate={{
-                    left: ballPos.left,
-                    top: shotPhase === 'goal' ? '51%' : shotPhase === 'saving' ? '52%' : '81%',
-                    opacity: shotPhase === 'goal' ? 0.25 : 0.5,
-                    scale: shotPhase === 'goal' ? 0.55 : 1
-                  }}
-                  transition={{ duration: 0.42, ease: 'easeOut' }}
-                  className="absolute -translate-x-1/2 w-10 h-2.5 bg-black rounded-full blur-[2px] z-10 pointer-events-none"
-                />
-
-                {/* إطار المرمى الأمامي (العارضة والقائمان) يعلو الكرة لحظة دخولها الشباك لتبدو داخل المرمى فعلاً */}
-                <motion.div
-                  animate={
-                    shotPhase === 'goal'
-                      ? { scale: [1, 1.02, 0.99, 1], x: [0, -2, 2, 0] }
-                      : { scale: 1, x: 0 }
-                  }
-                  transition={{ duration: 0.35 }}
-                  className="absolute top-[11%] left-[13%] w-[74%] h-[42%] border-t-[6px] border-x-[6px] border-white rounded-t-md shadow-[0_0_24px_rgba(255,255,255,0.22)] pointer-events-none z-20"
-                />
-
-                {/* حارس المرمى المتحرك والمتصدي */}
-                <div className="absolute top-[25%] left-1/2 -translate-x-1/2 z-25">
-                  <ProGoalkeeper shotPhase={shotPhase} corner={shotCorner} />
-                </div>
-
-                {/* اللاعب المسدّد (من الخلف، وجهه نحو المرمى، واسمه على ظهر القميص!) */}
-                <div className="absolute bottom-1 left-[36%] -translate-x-1/2 z-35">
-                  <StrikerBackView
-                    side={currentSide}
-                    state={strikerState}
-                    playerName={activePlayerName}
-                  />
-                </div>
-              </div>
-
-              {/* لافتة احتفالية للهدف أو التصدي */}
-              <AnimatePresence>
-                {feedback && (
                   <motion.div
-                    initial={{ opacity: 0, y: -12, scale: 0.9 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    dir="rtl"
-                    className={`absolute top-2.5 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-2xl border-2 shadow-2xl z-40 text-center min-w-[230px] ${
-                      feedback.isGoal
-                        ? 'bg-gradient-to-r from-emerald-500 via-lime-400 to-emerald-500 text-slate-950 border-white'
-                        : 'bg-rose-600/95 text-white border-rose-300'
+                    animate={
+                      shotPhase === 'goal'
+                        ? { scale: [1, 1.03, 0.99, 1], x: [0, -3, 3, 0] }
+                        : { scale: 1, x: 0 }
+                    }
+                    transition={{ duration: 0.4 }}
+                    className={`absolute top-[11%] left-[13%] w-[74%] h-[42%] rounded-t-md pointer-events-none ${
+                      shotPhase === 'goal' ? 'bg-emerald-400/15' : 'bg-white/5'
+                    }`}
+                    style={{
+                      backgroundImage:
+                        'repeating-linear-gradient(0deg, transparent 0 11px, rgba(255,255,255,0.18) 11px 12px), repeating-linear-gradient(90deg, transparent 0 11px, rgba(255,255,255,0.18) 11px 12px)'
+                    }}
+                  />
+
+                  <motion.div
+                    animate={{
+                      left: ballPos.left,
+                      top: ballPos.top,
+                      scale: ballPos.scale
+                    }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: shotPhase === 'goal' ? 155 : 195,
+                      damping: shotPhase === 'goal' ? 16 : 18
+                    }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 ${
+                      shotPhase === 'goal' ? 'z-15' : 'z-30'
                     }`}
                   >
-                    <div className="text-sm font-black flex items-center justify-center gap-1.5">
-                      {feedback.isGoal ? (
-                        <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      ) : (
-                        <XCircle className="w-4 h-4 shrink-0" />
-                      )}
-                      <span>{feedback.title}</span>
-                    </div>
-                    <div className="text-[11px] font-bold opacity-90">{feedback.subtitle}</div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* منطقة السؤال والإجابة المدمجة لتوسيع مساحة الملعب */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 sm:p-3 text-center space-y-2 shrink-0">
-              <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2.5">
-                <span>{toHindi(currentQ.a)}</span>
-                <span className="text-amber-400">{currentQ.op}</span>
-                <span>{toHindi(currentQ.b)}</span>
-                <span className="text-slate-500">=</span>
-                <span className="text-emerald-400">؟</span>
-              </div>
-
-              {inputMode === 'choices' ? (
-                <div className="grid grid-cols-4 gap-2 max-w-2xl mx-auto">
-                  {currentQ.options.map((opt, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      disabled={isLocked}
-                      onClick={() => handleShoot(opt)}
-                      className="py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 border-2 border-slate-700 hover:border-emerald-300 font-mono font-black text-xl sm:text-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
-                    >
-                      {toHindi(opt)}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="max-w-sm mx-auto space-y-2.5">
-                  <form
-                    onSubmit={e => {
-                      e.preventDefault();
-                      const cleaned = normalizeDigits(typedInput);
-                      if (cleaned) handleShoot(parseInt(cleaned, 10));
-                    }}
-                    className="flex items-center gap-2"
-                  >
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      autoFocus
-                      value={typedInput ? toHindi(typedInput) : ''}
-                      onChange={e => setTypedInput(normalizeDigits(e.target.value).slice(0, 4))}
-                      placeholder="اكتب الناتج للتسديد..."
-                      className="flex-1 bg-slate-950 border-2 border-slate-700 focus:border-emerald-400 rounded-xl px-4 py-2.5 text-center font-mono font-black text-2xl text-white outline-none"
+                    <ProSoccerBall
+                      isFlying={shotPhase === 'kicking' || shotPhase === 'goal' || shotPhase === 'saving'}
+                      isRocket={isRocketShot}
                     />
-                    <button
-                      type="submit"
-                      disabled={!typedInput || isLocked}
-                      className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center gap-1 cursor-pointer disabled:opacity-40"
-                    >
-                      <Check className="w-4 h-4 stroke-[3]" />
-                      <span>سدد ⚽</span>
-                    </button>
-                  </form>
+                  </motion.div>
 
-                  <div className="grid grid-cols-6 gap-1.5" dir="ltr">
-                    {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map(d => (
-                      <button
-                        key={d}
-                        type="button"
-                        disabled={isLocked}
-                        onClick={() => appendDigit(d)}
-                        className="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-mono font-black text-sm text-white border border-slate-700 cursor-pointer"
-                      >
-                        {toHindi(d)}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      disabled={isLocked}
-                      onClick={() => setTypedInput(prev => prev.slice(0, -1))}
-                      className="col-span-2 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 font-black text-xs flex items-center justify-center gap-1 cursor-pointer"
-                    >
-                      <Delete className="w-3.5 h-3.5" />
-                      <span>مسح</span>
-                    </button>
+                  <motion.div
+                    animate={{
+                      left: ballPos.left,
+                      top: shotPhase === 'goal' ? '51%' : shotPhase === 'saving' ? '52%' : '81%',
+                      opacity: shotPhase === 'goal' ? 0.25 : 0.5,
+                      scale: shotPhase === 'goal' ? 0.55 : 1
+                    }}
+                    transition={{ duration: 0.42, ease: 'easeOut' }}
+                    className="absolute -translate-x-1/2 w-10 h-2.5 bg-black rounded-full blur-[2px] z-10 pointer-events-none"
+                  />
+
+                  <motion.div
+                    animate={
+                      shotPhase === 'goal'
+                        ? { scale: [1, 1.02, 0.99, 1], x: [0, -2, 2, 0] }
+                        : { scale: 1, x: 0 }
+                    }
+                    transition={{ duration: 0.35 }}
+                    className="absolute top-[11%] left-[13%] w-[74%] h-[42%] border-t-[6px] border-x-[6px] border-white rounded-t-md shadow-[0_0_24px_rgba(255,255,255,0.22)] pointer-events-none z-20"
+                  />
+
+                  <div className="absolute top-[25%] left-1/2 -translate-x-1/2 z-25">
+                    <ProGoalkeeper shotPhase={shotPhase} corner={shotCorner} />
+                  </div>
+
+                  <div className="absolute bottom-1 left-[36%] -translate-x-1/2 z-35">
+                    <StrikerBackView
+                      side={currentSide}
+                      state={strikerState}
+                      playerName={activePlayerName}
+                    />
                   </div>
                 </div>
-              )}
+
+                <AnimatePresence>
+                  {feedback && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -12, scale: 0.9 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      dir="rtl"
+                      className={`absolute top-2.5 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-2xl border-2 shadow-2xl z-40 text-center min-w-[230px] ${
+                        feedback.isGoal
+                          ? 'bg-gradient-to-r from-emerald-500 via-lime-400 to-emerald-500 text-slate-950 border-white'
+                          : 'bg-rose-600/95 text-white border-rose-300'
+                      }`}
+                    >
+                      <div className="text-sm font-black flex items-center justify-center gap-1.5">
+                        {feedback.isGoal ? (
+                          <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <XCircle className="w-4 h-4 shrink-0" />
+                        )}
+                        <span>{feedback.title}</span>
+                      </div>
+                      <div className="text-[11px] font-bold opacity-90">{feedback.subtitle}</div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* منطقة السؤال والإجابة الفردية */}
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 sm:p-3 text-center space-y-2 shrink-0">
+                <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2.5">
+                  <span>{toHindi(currentQ.a)}</span>
+                  <span className="text-amber-400">{currentQ.op}</span>
+                  <span>{toHindi(currentQ.b)}</span>
+                  <span className="text-slate-500">=</span>
+                  <span className="text-emerald-400">؟</span>
+                </div>
+
+                {inputMode === 'choices' ? (
+                  <div className="grid grid-cols-4 gap-2 max-w-2xl mx-auto">
+                    {currentQ.options.map((opt, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        disabled={isLocked}
+                        onClick={() => handleShoot(opt)}
+                        className="py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 border-2 border-slate-700 hover:border-emerald-300 font-mono font-black text-xl sm:text-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                      >
+                        {toHindi(opt)}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="max-w-sm mx-auto space-y-2">
+                    <form
+                      onSubmit={e => {
+                        e.preventDefault();
+                        const cleaned = normalizeDigits(typedInput);
+                        if (cleaned) handleShoot(parseInt(cleaned, 10));
+                      }}
+                      className="flex items-center gap-2"
+                    >
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoFocus
+                        value={typedInput ? toHindi(typedInput) : ''}
+                        onChange={e => setTypedInput(normalizeDigits(e.target.value).slice(0, 4))}
+                        placeholder="اكتب الناتج للتسديد..."
+                        className="flex-1 bg-slate-950 border-2 border-slate-700 focus:border-emerald-400 rounded-xl px-4 py-2 text-center font-mono font-black text-2xl text-white outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!typedInput || isLocked}
+                        className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                      >
+                        <Check className="w-4 h-4 stroke-[3]" />
+                        <span>سدد ⚽</span>
+                      </button>
+                    </form>
+
+                    <div className="grid grid-cols-6 gap-1.5" dir="ltr">
+                      {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map(d => (
+                        <button
+                          key={d}
+                          type="button"
+                          disabled={isLocked}
+                          onClick={() => appendDigit(d)}
+                          className="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-mono font-black text-sm text-white border border-slate-700 cursor-pointer"
+                        >
+                          {toHindi(d)}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={isLocked}
+                        onClick={() => setTypedInput(prev => prev.slice(0, -1))}
+                        className="col-span-2 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 font-black text-xs flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <Delete className="w-3.5 h-3.5" />
+                        <span>مسح</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )
         )}
 
         {/* ٣. شاشة التتويج النهائية */}
