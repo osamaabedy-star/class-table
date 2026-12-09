@@ -226,10 +226,38 @@ const LilyPadSvg: React.FC<{
         </svg>
       )}
 
+      {/* حلقة تحذير الغطس التدريجي على الأوراق الأمامية عند انخفاض الطفو */}
+      {!isCurrentPerch && state === 'idle' && buoyancyRatio < 0.45 && (
+        <svg
+          width="124"
+          height="82"
+          viewBox="0 0 124 82"
+          className="absolute -inset-1 pointer-events-none"
+        >
+          <ellipse
+            cx="62"
+            cy="41"
+            rx="56"
+            ry="33"
+            fill="none"
+            stroke={buoyancyRatio < 0.25 ? 'rgba(244,63,94,0.6)' : 'rgba(251,191,36,0.45)'}
+            strokeWidth="2.5"
+            strokeDasharray="6 4"
+            className={buoyancyRatio < 0.28 ? 'animate-pulse' : ''}
+          />
+        </svg>
+      )}
+
       <svg
-        width="116"
-        height="76"
+        width="118"
+        height="78"
         viewBox="0 0 120 78"
+        style={{
+          transform:
+            !isCurrentPerch && state === 'idle'
+              ? `translateY(${((1 - buoyancyRatio) * 6).toFixed(1)}px) scale(${(0.95 + buoyancyRatio * 0.05).toFixed(3)})`
+              : undefined
+        }}
         className="drop-shadow-[0_10px_14px_rgba(0,0,0,0.65)] transition-transform group-hover:scale-105"
       >
         {/* تموج الماء حول الورقة */}
@@ -239,7 +267,11 @@ const LilyPadSvg: React.FC<{
           rx="55"
           ry="31"
           fill="none"
-          stroke={state === 'sunk' ? 'rgba(244,63,94,0.45)' : 'rgba(165,243,252,0.32)'}
+          stroke={
+            state === 'sunk' || (!isCurrentPerch && buoyancyRatio < 0.28)
+              ? 'rgba(244,63,94,0.45)'
+              : 'rgba(165,243,252,0.32)'
+          }
           strokeWidth="1.8"
         />
         {/* الورقة الخضراء */}
@@ -253,7 +285,7 @@ const LilyPadSvg: React.FC<{
               ? '#881337'
               : state === 'landed'
               ? '#16a34a'
-              : isDanger
+              : isDanger || (!isCurrentPerch && state === 'idle' && buoyancyRatio < 0.26)
               ? '#b45309'
               : '#15803d'
           }
@@ -929,21 +961,21 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
       <main
         className={`flex-1 min-h-0 flex flex-col items-center mx-auto w-full ${
           phase === 'playing'
-            ? 'justify-stretch p-2 sm:p-3 max-w-6xl'
-            : 'justify-center p-3 sm:p-5 max-w-6xl my-auto'
+            ? 'justify-stretch p-1.5 sm:p-2 max-w-7xl'
+            : 'justify-center p-3 sm:p-4 max-w-6xl my-auto'
         }`}
       >
         {phase === 'setup' && (
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-2xl bg-slate-900/95 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-2xl space-y-3.5"
+            className="w-full max-w-2xl bg-slate-900/95 border border-slate-800 p-3.5 sm:p-4 rounded-3xl shadow-2xl space-y-2.5"
           >
-            <div className="text-center space-y-1 pb-2 border-b border-slate-800">
-              <span className="text-[11px] font-black text-lime-400 block">
+            <div className="text-center space-y-0.5 pb-1.5 border-b border-slate-800">
+              <span className="text-[10px] font-black text-lime-400 block">
                 المرحلة الخامسة · رحلة عبور النهر إلى الشاطئ
               </span>
-              <h1 className="text-lg sm:text-xl font-black text-white font-['El_Messiri',serif]">
+              <h1 className="text-base sm:text-lg font-black text-white font-['El_Messiri',serif]">
                 🐸 إعداد لعبة قفز الضفدع
               </h1>
               <p className="text-[11px] text-slate-400 font-bold">
@@ -1039,9 +1071,9 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
         )}
 
         {phase === 'playing' && currentQ && (
-          <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
+          <div className="w-full flex-1 min-h-0 flex flex-col gap-1.5">
             {/* شريط الخريطة والنتائج المدمج */}
-            <div className="bg-slate-900/95 border border-slate-800 rounded-2xl px-4 py-1.5 flex flex-wrap items-center justify-between gap-3 shadow-lg shrink-0">
+            <div className="bg-slate-900/95 border border-slate-800 rounded-2xl px-3.5 py-1 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
               <div className="flex items-center gap-3 text-xs font-black">
                 <span className="text-lime-300 font-mono">
                   الخطوة {toHindi(currentIndex + 1)} / {toHindi(totalQCount)}
@@ -1099,7 +1131,7 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
             {/* مسرح النهر التفاعلي الكامل (الصخرة يساراً -> أوراق متتابعة -> الشاطئ يميناً) */}
             <div
               dir="ltr"
-              className="relative w-full flex-1 min-h-[240px] rounded-3xl overflow-hidden border-2 border-teal-500/45 shadow-2xl bg-gradient-to-br from-sky-950 via-teal-900 to-emerald-950 select-none"
+              className="relative w-full flex-1 min-h-[260px] rounded-3xl overflow-hidden border-2 border-teal-500/45 shadow-2xl bg-gradient-to-br from-sky-950 via-teal-900 to-emerald-950 select-none"
             >
               {/* انعكاسات الشمس والمياه الصافية */}
               <div className="absolute -top-16 left-1/3 w-72 h-40 bg-cyan-300/10 blur-3xl rounded-full pointer-events-none" />
@@ -1256,7 +1288,7 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
                   className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer group focus:outline-none z-20"
                 >
                   <div className="relative flex items-center justify-center">
-                    <LilyPadSvg state={pad.state} />
+                    <LilyPadSvg state={pad.state} buoyancyRatio={buoyancyRatio} />
                     <span
                       className={`absolute font-mono font-black text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)] ${
                         pad.value >= 1000
@@ -1279,6 +1311,20 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
                 className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-30"
               >
                 <CartoonFrogSvg pose={frogPose} />
+                {/* رذاذ الماء عند القفز أو الغطس */}
+                {(frogPose === 'jumping' || frogPose === 'sunk') && (
+                  <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 flex gap-1 pointer-events-none">
+                    {[-10, 0, 10].map((dx, i) => (
+                      <motion.span
+                        key={i}
+                        initial={{ y: 0, x: dx, opacity: 0.9, scale: 0.8 }}
+                        animate={{ y: frogPose === 'sunk' ? -14 : 8, x: dx * 1.6, opacity: 0, scale: 1.2 }}
+                        transition={{ duration: 0.45 }}
+                        className="w-2 h-2 rounded-full bg-cyan-300"
+                      />
+                    ))}
+                  </div>
+                )}
               </motion.div>
 
               {/* نقاط طائرة عند القفز أو الغطس */}
@@ -1327,14 +1373,14 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
               </AnimatePresence>
             </div>
 
-            {/* شريط السؤال المستهدف أسفل النهر */}
-            <div className="bg-slate-900 border-2 border-lime-500/40 rounded-2xl py-2 px-5 text-center shadow-xl flex flex-wrap items-center justify-center gap-3 shrink-0">
+            {/* شريط السؤال المستهدف المدمج أسفل النهر */}
+            <div className="bg-slate-900 border-2 border-lime-500/40 rounded-2xl py-1.5 px-4 text-center shadow-xl flex flex-wrap items-center justify-center gap-3 shrink-0">
               <span className="text-xs font-bold text-slate-300">
                 {isFinalQuestion
                   ? 'السؤال الأخير للوصول للشاطئ 🏖️ — اقفز على:'
                   : 'اقفز نحو الورقة التي تحمل ناتج:'}
               </span>
-              <div className="text-3xl sm:text-4xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2.5">
+              <div dir="ltr" className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2.5">
                 <span>{toHindi(currentQ.a)}</span>
                 <span className="text-lime-400">{currentQ.op}</span>
                 <span>{toHindi(currentQ.b)}</span>
@@ -1363,7 +1409,11 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
             </div>
             <div>
               <h2 className="text-2xl font-black text-white font-['El_Messiri',serif]">
-                وصل الضفدع للشاطئ يا {studentName}! 🏖️🐸
+                {accuracy >= 85
+                  ? `عبور أسطوري للشاطئ يا ${studentName}! 🏖️🐸`
+                  : accuracy >= 60
+                  ? `وصل الضفدع للشاطئ بنجاح يا ${studentName}! 🏖️🐸`
+                  : `وصلت للشاطئ بعد تحدٍّ صعب يا ${studentName}! 🌊🐸`}
               </h2>
               <p className="text-xs text-slate-400 font-bold mt-1">
                 {accuracy >= 60

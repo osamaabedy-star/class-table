@@ -309,7 +309,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
         prev.map(b => {
           if (b.state === 'popped') return b;
           let nextY = b.y - b.speedY * dt;
-          if (nextY < 10) nextY = 82; // تعود للارتفاع بسلاسة إذا وصلت الأعلى حتى لا تضيع الفرصة
+          if (nextY < 4) nextY = 92; // خروج تدريجي سلس من الأعلى وعودة ناعمة من الأسفل
           return {
             ...b,
             y: nextY,
@@ -360,7 +360,8 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
     if (isRight) {
       nextCorrect = correctCount + 1;
       const newStreak = streak + 1;
-      const bonus = newStreak >= 3 ? 15 : 10;
+      const isGolden = newStreak >= 3;
+      const bonus = isGolden ? 20 : 10;
       setScore(prev => prev + bonus);
       setCorrectCount(nextCorrect);
       setStreak(newStreak);
@@ -371,13 +372,13 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
           x: balloon.x,
           y: balloon.y,
           isRight: true,
-          label: `+${toHindi(bonus)} 🎈`,
-          color: burstColor
+          label: isGolden ? `+${toHindi(bonus)} ✨` : `+${toHindi(bonus)} 🎈`,
+          color: isGolden ? '#fde047' : burstColor
         }
       ]);
       setFeedback({
         type: 'correct',
-        text: newStreak >= 3 ? `ممتاز! تفجير متسلسل ×${toHindi(newStreak)} 🎈` : 'بالون صحيح! 🎉'
+        text: isGolden ? `بالون ذهبي مضاعف! تتابع ×${toHindi(newStreak)} ✨` : 'بالون صحيح! 🎉'
       });
       sounds.playCorrect();
       playBalloonPopSound(soundOn);
@@ -616,9 +617,9 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
             </div>
 
             {/* لوحة السؤال المضغوطة الواضحة */}
-            <div className="bg-slate-900 border-2 border-amber-500/40 rounded-2xl py-2 px-5 text-center shadow-xl flex flex-wrap items-center justify-center gap-3 shrink-0">
+            <div className="bg-slate-900 border-2 border-amber-500/40 rounded-2xl py-1.5 px-4 text-center shadow-xl flex flex-wrap items-center justify-center gap-2.5 shrink-0">
               <span className="text-xs font-bold text-slate-400">فجّر البالون الذي يحمل ناتج:</span>
-              <div className="text-3xl sm:text-4xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2.5">
+              <div dir="ltr" className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2">
                 <span>{toHindi(currentQ.a)}</span>
                 <span className="text-amber-400">{currentQ.op}</span>
                 <span>{toHindi(currentQ.b)}</span>
@@ -630,7 +631,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
             {/* ساحة السماء الاحترافية مع النجوم والغيوم المتحركة والجبال */}
             <div
               dir="ltr"
-              className="relative w-full flex-1 min-h-[240px] rounded-3xl overflow-hidden border-2 border-indigo-500/40 shadow-2xl bg-gradient-to-b from-slate-950 via-indigo-950 to-sky-900 select-none"
+              className="relative w-full flex-1 min-h-[260px] rounded-3xl overflow-hidden border-2 border-indigo-500/40 shadow-2xl bg-gradient-to-b from-slate-950 via-indigo-950 to-sky-900 select-none"
             >
               {/* نجوم السماء المتلألئة */}
               <div
@@ -675,9 +676,15 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
                 />
               </svg>
 
-              {/* البالونات SVG الاحترافية */}
+              {/* البالونات SVG الاحترافية مع تلاشي سلس عند الحواف */}
               {balloons.map(b => {
                 const swayX = Math.sin(b.swayPhase) * 2.2;
+                const edgeOpacity =
+                  b.y < 14
+                    ? Math.max(0, (b.y - 4) / 10)
+                    : b.y > 82
+                    ? Math.max(0, (92 - b.y) / 10)
+                    : 1;
                 return (
                   <motion.button
                     key={b.id}
@@ -693,7 +700,8 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
                     transition={{ duration: 0.28 }}
                     style={{
                       left: `${b.x + swayX}%`,
-                      top: `${b.y}%`
+                      top: `${b.y}%`,
+                      opacity: b.state === 'popped' ? undefined : edgeOpacity
                     }}
                     className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer focus:outline-none z-20"
                   >
@@ -702,7 +710,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
                 );
               })}
 
-              {/* انفجار نجوم البالون والنقاط الطائرة */}
+              {/* انفجار قصاصات البالون الملونة والنقاط الطائرة */}
               <AnimatePresence>
                 {bursts.map(burst => (
                   <motion.div
@@ -715,10 +723,27 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
                     className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-30 flex items-center justify-center"
                   >
                     {burst.isRight && (
-                      <div
-                        className="absolute w-16 h-16 rounded-full border-4 animate-ping opacity-75"
-                        style={{ borderColor: burst.color }}
-                      />
+                      <>
+                        <div
+                          className="absolute w-16 h-16 rounded-full border-4 animate-ping opacity-75"
+                          style={{ borderColor: burst.color }}
+                        />
+                        {[0, 60, 120, 180, 240, 300].map(deg => (
+                          <motion.span
+                            key={deg}
+                            initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+                            animate={{
+                              x: Math.cos((deg * Math.PI) / 180) * 34,
+                              y: Math.sin((deg * Math.PI) / 180) * 34,
+                              scale: 0.2,
+                              opacity: 0
+                            }}
+                            transition={{ duration: 0.48, ease: 'easeOut' }}
+                            style={{ backgroundColor: burst.color }}
+                            className="absolute w-2.5 h-2.5 rounded-full"
+                          />
+                        ))}
+                      </>
                     )}
                     <div
                       className={`px-3 py-1 rounded-xl font-mono font-black text-base shadow-xl border ${

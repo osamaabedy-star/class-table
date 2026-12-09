@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { sounds } from '../utils/audio';
 import { toHindi } from '../utils/format';
 
@@ -9,18 +9,53 @@ interface CompactTableSelectorProps {
   label?: string;
 }
 
+const isSameTables = (a: number[], b: number[]): boolean => {
+  if (a.length !== b.length) return false;
+  const sortedA = [...a].sort((x, y) => x - y);
+  const sortedB = [...b].sort((x, y) => x - y);
+  return sortedA.every((val, idx) => val === sortedB[idx]);
+};
+
+const isContiguous = (arr: number[]): boolean => {
+  if (arr.length < 2) return false;
+  const sorted = [...arr].sort((a, b) => a - b);
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] !== sorted[i - 1] + 1) return false;
+  }
+  return true;
+};
+
 export const CompactTableSelector: React.FC<CompactTableSelectorProps> = ({
   selectedTables,
   onChange,
   minTable = 1,
   label = 'الجداول'
 }) => {
+  const [pickMode, setPickMode] = useState<'single' | 'multi'>(
+    selectedTables.length === 1 ? 'single' : 'multi'
+  );
+
   const allTables = Array.from({ length: 12 - minTable + 1 }, (_, i) => minTable + i);
-  const basicTables = allTables.filter(n => n <= 5);
+  const coreTables = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const easyTables = allTables.filter(n => n <= 5);
+  const hardCoreTables = [6, 7, 8, 9, 10];
   const advancedTables = allTables.filter(n => n >= 6);
 
-  const toggle = (n: number) => {
+  const handleModeSwitch = (mode: 'single' | 'multi') => {
     sounds.playTap();
+    setPickMode(mode);
+    if (mode === 'single' && selectedTables.length !== 1) {
+      const preferred = selectedTables.find(n => n >= 2) ?? selectedTables[0] ?? 2;
+      onChange([preferred]);
+    }
+  };
+
+  const handleTableClick = (n: number) => {
+    sounds.playTap();
+    if (pickMode === 'single') {
+      onChange([n]);
+      return;
+    }
     if (selectedTables.includes(n)) {
       onChange(selectedTables.filter(x => x !== n));
     } else {
@@ -30,79 +65,126 @@ export const CompactTableSelector: React.FC<CompactTableSelectorProps> = ({
 
   const applyPreset = (tables: number[]) => {
     sounds.playTap();
+    setPickMode('multi');
     onChange(tables);
   };
 
+  const sortedSelected = [...selectedTables].sort((a, b) => a - b);
   const summaryText =
-    selectedTables.length === 0
+    sortedSelected.length === 0
       ? 'تلقائي (٢–١٠)'
-      : selectedTables.length === allTables.length
-      ? 'الكل'
-      : selectedTables.length === 1
-      ? `جدول ${toHindi(selectedTables[0])}`
-      : `${toHindi(selectedTables.length)} جداول`;
+      : sortedSelected.length === 1
+      ? `جدول ${toHindi(sortedSelected[0])} فقط`
+      : sortedSelected.length === allTables.length
+      ? `الكل (${toHindi(minTable)}–١٢)`
+      : isContiguous(sortedSelected)
+      ? `من ${toHindi(sortedSelected[0])} إلى ${toHindi(sortedSelected[sortedSelected.length - 1])}`
+      : sortedSelected.length <= 5
+      ? sortedSelected.map(toHindi).join('، ')
+      : `${toHindi(sortedSelected.length)} جداول`;
+
+  const presets = [
+    { id: 'core', label: '٢–١٠', tables: coreTables, tone: 'amber' as const },
+    { id: 'easy', label: `${toHindi(minTable)}–٥`, tables: easyTables, tone: 'cyan' as const },
+    { id: 'hardCore', label: '٦–١٠', tables: hardCoreTables, tone: 'emerald' as const },
+    { id: 'advanced', label: '٦–١٢', tables: advancedTables, tone: 'violet' as const },
+    { id: 'all', label: 'الكل', tables: allTables, tone: 'indigo' as const }
+  ];
 
   return (
-    <div className="bg-slate-950/60 px-3 py-2.5 rounded-xl border border-slate-800/90 space-y-2">
-      {/* شريط علوي مختصر جداً: العنوان + أزرار اختصار سريعة */}
+    <div className="bg-slate-950/75 px-3 py-2 rounded-xl border border-slate-800/90 space-y-2">
+      {/* الصف الأول: العنوان + الملخص + تبديل سريع (جدول واحد / متعدد) */}
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] font-black text-amber-400">{label}:</span>
-          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/70">
+          <span className="text-[11px] font-black px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">
             {summaryText}
           </span>
         </div>
 
-        <div className="flex items-center gap-1 text-[10px] font-black">
+        {/* مفتاح التبديل السهل: جدول واحد بضغطة أو عدة جداول */}
+        <div className="inline-flex bg-slate-900 p-0.5 rounded-lg border border-slate-800 text-[10px] font-black">
           <button
             type="button"
-            onClick={() => applyPreset(allTables)}
-            className={`px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
-              selectedTables.length === allTables.length
-                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+            onClick={() => handleModeSwitch('single')}
+            className={`px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
+              pickMode === 'single'
+                ? 'bg-amber-500 text-slate-950'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
-            الكل
+            جدول واحد
           </button>
           <button
             type="button"
-            onClick={() => applyPreset(basicTables)}
-            className="px-2 py-0.5 rounded-md bg-slate-900 text-cyan-300 border border-slate-800 hover:border-cyan-500/40 transition-colors cursor-pointer"
+            onClick={() => handleModeSwitch('multi')}
+            className={`px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
+              pickMode === 'multi'
+                ? 'bg-indigo-600 text-white'
+                : 'text-slate-400 hover:text-white'
+            }`}
           >
-            {toHindi(minTable)}–٥
-          </button>
-          <button
-            type="button"
-            onClick={() => applyPreset(advancedTables)}
-            className="px-2 py-0.5 rounded-md bg-slate-900 text-emerald-300 border border-slate-800 hover:border-emerald-500/40 transition-colors cursor-pointer"
-          >
-            ٦–١٢
-          </button>
-          <button
-            type="button"
-            onClick={() => applyPreset([])}
-            title="مسح التحديد لاختيار جدول واحد بسهولة"
-            className="px-2 py-0.5 rounded-md bg-slate-900 text-rose-300 border border-slate-800 hover:border-rose-500/40 transition-colors cursor-pointer"
-          >
-            مسح
+            تحديد متعدد
           </button>
         </div>
       </div>
 
-      {/* أزرار صغيرة مرنة في صف مضغوط */}
-      <div className="flex flex-wrap items-center gap-1">
+      {/* الصف الثاني: مجموعات جاهزة بضغطة واحدة */}
+      <div className="flex flex-wrap items-center gap-1 text-[10px] font-black">
+        <span className="text-[10px] font-bold text-slate-400 ml-1">اختصار:</span>
+        {presets.map(p => {
+          const active = isSameTables(sortedSelected, p.tables);
+          const activeClass =
+            p.tone === 'amber'
+              ? 'bg-amber-500 text-slate-950 border-amber-300'
+              : p.tone === 'cyan'
+              ? 'bg-cyan-500 text-slate-950 border-cyan-300'
+              : p.tone === 'emerald'
+              ? 'bg-emerald-500 text-slate-950 border-emerald-300'
+              : p.tone === 'violet'
+              ? 'bg-violet-500 text-white border-violet-300'
+              : 'bg-indigo-500 text-white border-indigo-300';
+
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => applyPreset(p.tables)}
+              className={`px-2 py-1 rounded-lg border transition-all cursor-pointer ${
+                active
+                  ? activeClass
+                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-600 hover:text-white'
+              }`}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+
+        {pickMode === 'multi' && sortedSelected.length > 0 && (
+          <button
+            type="button"
+            onClick={() => applyPreset([])}
+            className="px-2 py-1 rounded-lg bg-slate-900 text-rose-300 border border-slate-800 hover:border-rose-500/40 transition-colors cursor-pointer mr-auto"
+          >
+            مسح
+          </button>
+        )}
+      </div>
+
+      {/* الصف الثالث: شبكة واضحة ومريحة للضغط (٦ أزرار بالصف) */}
+      <div className="grid grid-cols-6 gap-1.5">
         {allTables.map(n => {
           const active = selectedTables.includes(n);
           return (
             <button
               key={n}
               type="button"
-              onClick={() => toggle(n)}
-              className={`w-7 h-7 rounded-lg text-[11px] font-black font-mono border transition-all flex items-center justify-center cursor-pointer active:scale-95 ${
+              onClick={() => handleTableClick(n)}
+              className={`h-8 rounded-lg text-xs sm:text-sm font-black font-mono border transition-all flex items-center justify-center cursor-pointer active:scale-95 ${
                 active
-                  ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-xs'
-                  : 'bg-slate-900/90 text-slate-400 border-slate-800 hover:text-white hover:border-slate-600'
+                  ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-sm'
+                  : 'bg-slate-900/90 text-slate-300 border-slate-800 hover:text-white hover:border-amber-400/50'
               }`}
             >
               {toHindi(n)}
@@ -113,3 +195,4 @@ export const CompactTableSelector: React.FC<CompactTableSelectorProps> = ({
     </div>
   );
 };
+

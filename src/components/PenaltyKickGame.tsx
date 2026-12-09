@@ -71,8 +71,11 @@ const normalizeDigits = (val: string): string =>
     .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
     .replace(/[^\d]/g, '');
 
-// مؤثرات صوتية مخصصة للملعب (ركلة الكرة + هتاف الهدف + تصدي الحارس) عبر Web Audio API
-const playKickAndGoalAudio = (type: 'kick' | 'goal' | 'save', enabled: boolean) => {
+// مؤثرات صوتية مخصصة للملعب (صافرة الحكم + ركلة الكرة + هتاف الهدف + تصدي الحارس) عبر Web Audio API
+const playKickAndGoalAudio = (
+  type: 'kick' | 'goal' | 'save' | 'whistle',
+  enabled: boolean
+) => {
   if (!enabled || typeof window === 'undefined') return;
   try {
     const AudioCtx =
@@ -81,7 +84,30 @@ const playKickAndGoalAudio = (type: 'kick' | 'goal' | 'save', enabled: boolean) 
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
 
-    if (type === 'kick') {
+    if (type === 'whistle') {
+      [0, 0.14].forEach((offset, i) => {
+        const osc = ctx.createOscillator();
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(i === 0 ? 2750 : 2880, ctx.currentTime + offset);
+        lfo.frequency.setValueAtTime(34, ctx.currentTime + offset);
+        lfoGain.gain.setValueAtTime(95, ctx.currentTime + offset);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        const dur = i === 0 ? 0.1 : 0.22;
+        gain.gain.setValueAtTime(0.08, ctx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + offset);
+        lfo.start(ctx.currentTime + offset);
+        osc.stop(ctx.currentTime + offset + dur + 0.02);
+        lfo.stop(ctx.currentTime + offset + dur + 0.02);
+      });
+    } else if (type === 'kick') {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
@@ -502,6 +528,7 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
 
   const startGame = (tiebreakerMode: boolean = false) => {
     sounds.playTap();
+    playKickAndGoalAudio('whistle', soundOn);
     const roundsCount = tiebreakerMode ? 2 : playerMode === 'dual' ? shotsPerPlayer * 2 : shotsPerPlayer;
     setQuestions(buildQuestions(roundsCount));
     setTurnIndex(0);
@@ -760,21 +787,21 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
       <main
         className={`flex-1 min-h-0 flex flex-col items-center mx-auto w-full ${
           phase === 'playing'
-            ? 'justify-stretch p-2 sm:p-3 max-w-6xl'
-            : 'justify-center p-3 sm:p-5 max-w-5xl my-auto'
+            ? 'justify-stretch p-1.5 sm:p-2 max-w-7xl'
+            : 'justify-center p-3 sm:p-4 max-w-5xl my-auto'
         }`}
       >
         {phase === 'setup' && (
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-2xl bg-slate-900/95 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-2xl space-y-3.5"
+            className="w-full max-w-2xl bg-slate-900/95 border border-slate-800 p-3.5 sm:p-4 rounded-3xl shadow-2xl space-y-2.5"
           >
-            <div className="text-center space-y-1 pb-2 border-b border-slate-800">
-              <span className="text-[11px] font-black text-emerald-400 block">
+            <div className="text-center space-y-0.5 pb-1.5 border-b border-slate-800">
+              <span className="text-[10px] font-black text-emerald-400 block">
                 المرحلة الرابعة · تحدي الملعب
               </span>
-              <h1 className="text-lg sm:text-xl font-black text-white font-['El_Messiri',serif]">
+              <h1 className="text-base sm:text-lg font-black text-white font-['El_Messiri',serif]">
                 ⚽ إعداد ركلات الترجيح
               </h1>
             </div>
@@ -929,30 +956,30 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
         {/* ٢. شاشة المباراة الاحترافية */}
         {phase === 'playing' && currentQ && (
           playerMode === 'dual' ? (
-            /* وضع الزوجي: مكانان يميناً ويساراً والملعب في المنتصف، والسؤال يظهر للطالب المسدد فقط */
-            <div className="w-full flex-1 min-h-0 grid grid-cols-2 lg:grid-cols-12 gap-2">
+            /* وضع الزوجي: مكانان مدمجان يميناً ويساراً والملعب الواسع في المنتصف */
+            <div className="w-full flex-1 min-h-0 grid grid-cols-2 lg:grid-cols-[224px_1fr_224px] xl:grid-cols-[246px_1fr_246px] gap-2">
               {/* مكان الطالب الأول (اليمين في RTL) */}
               <div
-                className={`order-2 lg:order-1 lg:col-span-3 rounded-2xl border-2 p-2.5 flex flex-col justify-between gap-2 transition-all min-h-0 ${
+                className={`order-2 lg:order-1 rounded-2xl border-2 p-2 flex flex-col justify-between gap-1.5 transition-all min-h-0 ${
                   currentSide === 'p1'
                     ? 'bg-slate-900 border-amber-400 shadow-[0_0_25px_rgba(251,191,36,0.18)]'
                     : 'bg-slate-900/60 border-slate-800 opacity-75'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5 border-b border-slate-800 pb-2 shrink-0">
+                <div className="flex items-center justify-between gap-1.5 border-b border-slate-800 pb-1.5 shrink-0">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">
                       {p1Name}
                     </span>
                     <div className="min-w-0">
-                      <span className="text-xs font-black text-amber-300 block truncate">المتسابق {p1Name}</span>
+                      <span className="text-[11px] font-black text-amber-300 block truncate">المتسابق {p1Name}</span>
                       <div className="flex flex-wrap gap-0.5 mt-0.5">
                         {Array.from({ length: Math.max(shotsPerPlayer, p1History.length) }).map((_, i) => {
                           const res = p1History[i];
                           return (
                             <span
                               key={i}
-                              className={`w-3 h-3 rounded-full border flex items-center justify-center text-[7px] font-black ${
+                              className={`w-2.5 h-2.5 rounded-full border flex items-center justify-center text-[7px] font-black ${
                                 res === 'goal'
                                   ? 'bg-emerald-500 border-emerald-200 text-slate-950'
                                   : res === 'miss'
@@ -967,18 +994,18 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                       </div>
                     </div>
                   </div>
-                  <span className="text-2xl font-black font-mono text-amber-400 tabular-nums">
+                  <span className="text-xl font-black font-mono text-amber-400 tabular-nums">
                     {toHindi(p1Goals)}
                   </span>
                 </div>
 
                 {currentSide === 'p1' ? (
-                  <div className="flex-1 flex flex-col justify-center gap-2 min-h-0">
+                  <div className="flex-1 flex flex-col justify-center gap-1.5 min-h-0">
                     <div className="text-center">
-                      <span className="inline-block text-[10px] font-black bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded-full mb-1">
+                      <span className="inline-block text-[10px] font-black bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full mb-1">
                         ⚡ دورك للتسديد الآن
                       </span>
-                      <div dir="ltr" className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider py-1 bg-slate-950 rounded-xl border border-amber-500/30">
+                      <div dir="ltr" className="text-xl sm:text-2xl font-black font-mono text-white tracking-wider py-1 bg-slate-950 rounded-xl border border-amber-500/30">
                         {toHindi(currentQ.a)} <span className="text-amber-400">{currentQ.op}</span> {toHindi(currentQ.b)} = <span className="text-emerald-400">؟</span>
                       </div>
                     </div>
@@ -991,35 +1018,34 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                             type="button"
                             disabled={isLocked}
                             onClick={() => handleShoot(opt)}
-                            className="py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-amber-400 hover:text-slate-950 border-2 border-slate-700 hover:border-amber-200 font-mono font-black text-lg sm:text-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                            className="py-2 sm:py-2.5 rounded-xl bg-slate-800 hover:bg-amber-400 hover:text-slate-950 border-2 border-slate-700 hover:border-amber-200 font-mono font-black text-lg sm:text-xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
                           >
                             {toHindi(opt)}
                           </button>
                         ))}
                       </div>
                     ) : (
-                      <div className="space-y-1.5">
+                      <div className="space-y-1">
                         <form
                           onSubmit={e => {
                             e.preventDefault();
                             const cleaned = normalizeDigits(typedInput);
                             if (cleaned) handleShoot(parseInt(cleaned, 10));
                           }}
-                          className="flex items-center gap-1.5"
+                          className="flex items-center gap-1"
                         >
                           <input
                             type="text"
-                            inputMode="numeric"
-                            autoFocus
+                            inputMode="none"
                             value={typedInput ? toHindi(typedInput) : ''}
                             onChange={e => setTypedInput(normalizeDigits(e.target.value).slice(0, 4))}
                             placeholder="الناتج..."
-                            className="flex-1 min-w-0 bg-slate-950 border-2 border-slate-700 focus:border-amber-400 rounded-xl px-2 py-1.5 text-center font-mono font-black text-xl text-white outline-none"
+                            className="flex-1 min-w-0 bg-slate-950 border-2 border-slate-700 focus:border-amber-400 rounded-xl px-2 py-1 text-center font-mono font-black text-lg text-white outline-none"
                           />
                           <button
                             type="submit"
                             disabled={!typedInput || isLocked}
-                            className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-40"
+                            className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-40"
                           >
                             سدد ⚽
                           </button>
@@ -1050,8 +1076,8 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center p-2 bg-slate-950/60 rounded-xl border border-slate-800/80 gap-1.5">
-                    <span className="text-2xl">⏳</span>
+                  <div className="flex-1 flex flex-col items-center justify-center text-center p-2 bg-slate-950/60 rounded-xl border border-slate-800/80 gap-1">
+                    <span className="text-xl">⏳</span>
                     <span className="text-xs font-black text-slate-300">انتظر دورك...</span>
                     <span className="text-[11px] font-bold text-cyan-300">
                       يسدد الآن: {p2Name}
@@ -1060,8 +1086,8 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                 )}
               </div>
 
-              {/* ملعب المرمى الاحترافي في المنتصف */}
-              <div className="order-1 lg:order-2 col-span-2 lg:col-span-6 flex flex-col gap-1.5 min-h-0">
+              {/* ملعب المرمى الاحترافي الواسع في المنتصف */}
+              <div className="order-1 lg:order-2 col-span-2 lg:col-span-1 flex flex-col gap-1.5 min-h-0">
                 <div className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1 flex items-center justify-between text-[11px] font-black shrink-0">
                   <span className="text-amber-300">{p1Name}: {toHindi(p1Goals)}</span>
                   <span className="text-slate-200 flex items-center gap-1">
@@ -1073,10 +1099,19 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
 
                 <div
                   dir="ltr"
-                  className="relative w-full flex-1 min-h-[210px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 shadow-2xl select-none"
+                  className="relative w-full flex-1 min-h-[240px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 shadow-2xl select-none"
                 >
-                  <div className="absolute top-0 left-10 w-24 h-16 bg-amber-200/15 blur-xl rounded-full pointer-events-none" />
-                  <div className="absolute top-0 right-10 w-24 h-16 bg-sky-200/15 blur-xl rounded-full pointer-events-none" />
+                  {/* كشافات الملعب والمدرجات */}
+                  <div className="absolute -top-6 left-8 w-36 h-24 bg-amber-200/20 blur-2xl rounded-full pointer-events-none" />
+                  <div className="absolute -top-6 right-8 w-36 h-24 bg-sky-200/20 blur-2xl rounded-full pointer-events-none" />
+                  <div
+                    className="absolute inset-x-0 top-0 h-[14%] opacity-35 pointer-events-none"
+                    style={{
+                      backgroundImage:
+                        'radial-gradient(2px 2px at 14px 10px, rgba(255,255,255,0.6), transparent), radial-gradient(2px 2px at 34px 18px, rgba(251,191,36,0.55), transparent)',
+                      backgroundSize: '48px 26px'
+                    }}
+                  />
 
                   <div
                     className="absolute inset-x-0 bottom-0 h-[50%] border-t-2 border-white/45"
@@ -1191,26 +1226,26 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
 
               {/* مكان الطالب الثاني (اليسار في RTL) */}
               <div
-                className={`order-3 lg:order-3 lg:col-span-3 rounded-2xl border-2 p-2.5 flex flex-col justify-between gap-2 transition-all min-h-0 ${
+                className={`order-3 lg:order-3 rounded-2xl border-2 p-2 flex flex-col justify-between gap-1.5 transition-all min-h-0 ${
                   currentSide === 'p2'
                     ? 'bg-slate-900 border-cyan-400 shadow-[0_0_25px_rgba(34,211,238,0.18)]'
                     : 'bg-slate-900/60 border-slate-800 opacity-75'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5 border-b border-slate-800 pb-2 shrink-0">
+                <div className="flex items-center justify-between gap-1.5 border-b border-slate-800 pb-1.5 shrink-0">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="w-7 h-7 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">
                       {p2Name}
                     </span>
                     <div className="min-w-0">
-                      <span className="text-xs font-black text-cyan-300 block truncate">المتسابق {p2Name}</span>
+                      <span className="text-[11px] font-black text-cyan-300 block truncate">المتسابق {p2Name}</span>
                       <div className="flex flex-wrap gap-0.5 mt-0.5">
                         {Array.from({ length: Math.max(shotsPerPlayer, p2History.length) }).map((_, i) => {
                           const res = p2History[i];
                           return (
                             <span
                               key={i}
-                              className={`w-3 h-3 rounded-full border flex items-center justify-center text-[7px] font-black ${
+                              className={`w-2.5 h-2.5 rounded-full border flex items-center justify-center text-[7px] font-black ${
                                 res === 'goal'
                                   ? 'bg-emerald-500 border-emerald-200 text-slate-950'
                                   : res === 'miss'
@@ -1225,18 +1260,18 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                       </div>
                     </div>
                   </div>
-                  <span className="text-2xl font-black font-mono text-cyan-400 tabular-nums">
+                  <span className="text-xl font-black font-mono text-cyan-400 tabular-nums">
                     {toHindi(p2Goals)}
                   </span>
                 </div>
 
                 {currentSide === 'p2' ? (
-                  <div className="flex-1 flex flex-col justify-center gap-2 min-h-0">
+                  <div className="flex-1 flex flex-col justify-center gap-1.5 min-h-0">
                     <div className="text-center">
-                      <span className="inline-block text-[10px] font-black bg-cyan-400 text-slate-950 px-2.5 py-0.5 rounded-full mb-1">
+                      <span className="inline-block text-[10px] font-black bg-cyan-400 text-slate-950 px-2 py-0.5 rounded-full mb-1">
                         ⚡ دورك للتسديد الآن
                       </span>
-                      <div dir="ltr" className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider py-1 bg-slate-950 rounded-xl border border-cyan-500/30">
+                      <div dir="ltr" className="text-xl sm:text-2xl font-black font-mono text-white tracking-wider py-1 bg-slate-950 rounded-xl border border-cyan-500/30">
                         {toHindi(currentQ.a)} <span className="text-cyan-400">{currentQ.op}</span> {toHindi(currentQ.b)} = <span className="text-emerald-400">؟</span>
                       </div>
                     </div>
@@ -1249,35 +1284,34 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                             type="button"
                             disabled={isLocked}
                             onClick={() => handleShoot(opt)}
-                            className="py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-cyan-400 hover:text-slate-950 border-2 border-slate-700 hover:border-cyan-200 font-mono font-black text-lg sm:text-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                            className="py-2 sm:py-2.5 rounded-xl bg-slate-800 hover:bg-cyan-400 hover:text-slate-950 border-2 border-slate-700 hover:border-cyan-200 font-mono font-black text-lg sm:text-xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
                           >
                             {toHindi(opt)}
                           </button>
                         ))}
                       </div>
                     ) : (
-                      <div className="space-y-1.5">
+                      <div className="space-y-1">
                         <form
                           onSubmit={e => {
                             e.preventDefault();
                             const cleaned = normalizeDigits(typedInput);
                             if (cleaned) handleShoot(parseInt(cleaned, 10));
                           }}
-                          className="flex items-center gap-1.5"
+                          className="flex items-center gap-1"
                         >
                           <input
                             type="text"
-                            inputMode="numeric"
-                            autoFocus
+                            inputMode="none"
                             value={typedInput ? toHindi(typedInput) : ''}
                             onChange={e => setTypedInput(normalizeDigits(e.target.value).slice(0, 4))}
                             placeholder="الناتج..."
-                            className="flex-1 min-w-0 bg-slate-950 border-2 border-slate-700 focus:border-cyan-400 rounded-xl px-2 py-1.5 text-center font-mono font-black text-xl text-white outline-none"
+                            className="flex-1 min-w-0 bg-slate-950 border-2 border-slate-700 focus:border-cyan-400 rounded-xl px-2 py-1 text-center font-mono font-black text-lg text-white outline-none"
                           />
                           <button
                             type="submit"
                             disabled={!typedInput || isLocked}
-                            className="px-3 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-40"
+                            className="px-2.5 py-1.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-40"
                           >
                             سدد ⚽
                           </button>
@@ -1308,8 +1342,8 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center p-2 bg-slate-950/60 rounded-xl border border-slate-800/80 gap-1.5">
-                    <span className="text-2xl">⏳</span>
+                  <div className="flex-1 flex flex-col items-center justify-center text-center p-2 bg-slate-950/60 rounded-xl border border-slate-800/80 gap-1">
+                    <span className="text-xl">⏳</span>
                     <span className="text-xs font-black text-slate-300">انتظر دورك...</span>
                     <span className="text-[11px] font-bold text-amber-300">
                       يسدد الآن: {p1Name}
@@ -1319,10 +1353,10 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
               </div>
             </div>
           ) : (
-            /* الوضع الفردي: الملعب الواسع وفي الأسفل منطقة السؤال */
-            <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
+            /* الوضع الفردي: الملعب الواسع وفي الأسفل منطقة السؤال المدمجة */
+            <div className="w-full flex-1 min-h-0 flex flex-col gap-1.5">
               {/* شريط النتائج الفردي */}
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2 shadow-lg shrink-0">
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl px-3 py-1 flex items-center justify-between gap-2 shadow-lg shrink-0">
                 <div className="flex items-center gap-2.5">
                   <div className="px-2.5 py-1 rounded-xl text-xs font-black border bg-amber-400 text-slate-950 border-amber-200 shadow-md">
                     {p1Name}
@@ -1359,10 +1393,18 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
               {/* ملعب المرمى الاحترافي */}
               <div
                 dir="ltr"
-                className="relative w-full flex-1 min-h-[210px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 shadow-2xl select-none"
+                className="relative w-full flex-1 min-h-[245px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 shadow-2xl select-none"
               >
-                <div className="absolute top-0 left-10 w-24 h-16 bg-amber-200/15 blur-xl rounded-full pointer-events-none" />
-                <div className="absolute top-0 right-10 w-24 h-16 bg-sky-200/15 blur-xl rounded-full pointer-events-none" />
+                <div className="absolute -top-6 left-8 w-36 h-24 bg-amber-200/20 blur-2xl rounded-full pointer-events-none" />
+                <div className="absolute -top-6 right-8 w-36 h-24 bg-sky-200/20 blur-2xl rounded-full pointer-events-none" />
+                <div
+                  className="absolute inset-x-0 top-0 h-[14%] opacity-35 pointer-events-none"
+                  style={{
+                    backgroundImage:
+                      'radial-gradient(2px 2px at 14px 10px, rgba(255,255,255,0.6), transparent), radial-gradient(2px 2px at 34px 18px, rgba(251,191,36,0.55), transparent)',
+                    backgroundSize: '48px 26px'
+                  }}
+                />
 
                 <div
                   className="absolute inset-x-0 bottom-0 h-[50%] border-t-2 border-white/45"
@@ -1474,9 +1516,9 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                 </AnimatePresence>
               </div>
 
-              {/* منطقة السؤال والإجابة الفردية */}
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 sm:p-3 text-center space-y-2 shrink-0">
-                <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2.5">
+              {/* منطقة السؤال والإجابة الفردية المدمجة */}
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-2 text-center space-y-1.5 shrink-0">
+                <div dir="ltr" className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2.5">
                   <span>{toHindi(currentQ.a)}</span>
                   <span className="text-amber-400">{currentQ.op}</span>
                   <span>{toHindi(currentQ.b)}</span>
@@ -1492,14 +1534,14 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                         type="button"
                         disabled={isLocked}
                         onClick={() => handleShoot(opt)}
-                        className="py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 border-2 border-slate-700 hover:border-emerald-300 font-mono font-black text-xl sm:text-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                        className="py-2 sm:py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 border-2 border-slate-700 hover:border-emerald-300 font-mono font-black text-xl sm:text-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-50"
                       >
                         {toHindi(opt)}
                       </button>
                     ))}
                   </div>
                 ) : (
-                  <div className="max-w-sm mx-auto space-y-2">
+                  <div className="max-w-sm mx-auto space-y-1.5">
                     <form
                       onSubmit={e => {
                         e.preventDefault();
@@ -1510,31 +1552,30 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                     >
                       <input
                         type="text"
-                        inputMode="numeric"
-                        autoFocus
+                        inputMode="none"
                         value={typedInput ? toHindi(typedInput) : ''}
                         onChange={e => setTypedInput(normalizeDigits(e.target.value).slice(0, 4))}
                         placeholder="اكتب الناتج للتسديد..."
-                        className="flex-1 bg-slate-950 border-2 border-slate-700 focus:border-emerald-400 rounded-xl px-4 py-2 text-center font-mono font-black text-2xl text-white outline-none"
+                        className="flex-1 bg-slate-950 border-2 border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-1.5 text-center font-mono font-black text-xl text-white outline-none"
                       />
                       <button
                         type="submit"
                         disabled={!typedInput || isLocked}
-                        className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                        className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center gap-1 cursor-pointer disabled:opacity-40"
                       >
                         <Check className="w-4 h-4 stroke-[3]" />
                         <span>سدد ⚽</span>
                       </button>
                     </form>
 
-                    <div className="grid grid-cols-6 gap-1.5" dir="ltr">
+                    <div className="grid grid-cols-6 gap-1" dir="ltr">
                       {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map(d => (
                         <button
                           key={d}
                           type="button"
                           disabled={isLocked}
                           onClick={() => appendDigit(d)}
-                          className="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-mono font-black text-sm text-white border border-slate-700 cursor-pointer"
+                          className="py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-mono font-black text-sm text-white border border-slate-700 cursor-pointer"
                         >
                           {toHindi(d)}
                         </button>
@@ -1543,7 +1584,7 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                         type="button"
                         disabled={isLocked}
                         onClick={() => setTypedInput(prev => prev.slice(0, -1))}
-                        className="col-span-2 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 font-black text-xs flex items-center justify-center gap-1 cursor-pointer"
+                        className="col-span-2 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 font-black text-xs flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <Delete className="w-3.5 h-3.5" />
                         <span>مسح</span>

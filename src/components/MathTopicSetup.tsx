@@ -31,9 +31,9 @@ export const MathTopicSetup: React.FC<MathTopicSetupProps> = ({
   onChangeAddSubConfig
 }) => {
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       {/* شريط اختيار العملية فقط — القسم محدد مسبقاً من الخارج */}
-      <div className="bg-slate-950/70 px-2.5 py-1.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+      <div className="bg-slate-950/70 px-2.5 py-1 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 shrink-0">
           <span className="text-[11px] font-black text-amber-400">النوع:</span>
           <span

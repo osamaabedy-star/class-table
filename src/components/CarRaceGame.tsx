@@ -138,14 +138,15 @@ const playTurboBoostSound = (enabled: boolean) => {
 };
 
 
-// سيارة سباق فورمولا احترافية طويلة وانسيابية من منظور علوي (تتجه للأعلى نحو خط النهاية)
+// سيارة سباق فورمولا احترافية بحجم مدمج من منظور علوي (تتجه للأعلى نحو خط النهاية)
 const CartoonRaceCar: React.FC<{
   variant: 'amber' | 'cyan';
   isBoosting: boolean;
   isDashing: boolean;
+  isStalling?: boolean;
   speed: number;
   labelNumber: string;
-}> = ({ variant, isBoosting, isDashing, speed, labelNumber }) => {
+}> = ({ variant, isBoosting, isDashing, isStalling = false, speed, labelNumber }) => {
   const isAmber = variant === 'amber';
   const bodyPrimary = isAmber ? '#f59e0b' : '#06b6d4';
   const bodyHighlight = isAmber ? '#fde68a' : '#a5f3fc';
@@ -158,14 +159,46 @@ const CartoonRaceCar: React.FC<{
 
   return (
     <motion.div
-      animate={isDashing ? { scale: 1.07, y: -4 } : { scale: 1, y: 0 }}
-      transition={{ duration: 0.16 }}
+      animate={
+        isStalling
+          ? { x: [0, -5, 5, -3, 3, 0], scale: 0.96 }
+          : isDashing
+          ? { scale: 1.07, y: -3 }
+          : { scale: 1, y: 0, x: 0 }
+      }
+      transition={{ duration: isStalling ? 0.32 : 0.16 }}
       className="relative flex flex-col items-center select-none"
     >
+      {/* خطوط سرعة جانبية عند اندفاع التيربو */}
+      {isDashing && (
+        <div className="absolute -inset-x-3 inset-y-1 flex justify-between pointer-events-none">
+          <motion.span
+            animate={{ y: [0, 18], opacity: [0.9, 0] }}
+            transition={{ duration: 0.25, repeat: Infinity }}
+            className={`w-[2px] h-7 rounded-full ${isAmber ? 'bg-amber-300' : 'bg-cyan-300'}`}
+          />
+          <motion.span
+            animate={{ y: [0, 18], opacity: [0.9, 0] }}
+            transition={{ duration: 0.25, repeat: Infinity, delay: 0.1 }}
+            className={`w-[2px] h-7 rounded-full ${isAmber ? 'bg-amber-300' : 'bg-cyan-300'}`}
+          />
+        </div>
+      )}
+
+      {/* سحابة دخان خفيفة عند الخطأ */}
+      {isStalling && (
+        <motion.div
+          initial={{ opacity: 0.9, scale: 0.6, y: 0 }}
+          animate={{ opacity: 0, scale: 1.5, y: 12 }}
+          transition={{ duration: 0.4 }}
+          className="absolute -bottom-3 w-7 h-5 rounded-full bg-slate-400/60 blur-[2px] pointer-events-none"
+        />
+      )}
+
       {/* أشعة المصابيح الأمامية المتجهة للأعلى عند التسارع */}
       {(isBoosting || isDashing) && (
         <div
-          className="absolute -top-12 left-1/2 -translate-x-1/2 w-11 h-14 pointer-events-none opacity-65"
+          className="absolute -top-8 left-1/2 -translate-x-1/2 w-8 h-9 pointer-events-none opacity-65"
           style={{
             background: isAmber
               ? 'linear-gradient(0deg, rgba(254,240,138,0.58), transparent)'
@@ -175,15 +208,15 @@ const CartoonRaceCar: React.FC<{
         />
       )}
 
-      {/* جسم سيارة الفورمولا الطويلة من منظور علوي */}
+      {/* جسم سيارة الفورمولا بحجم أصغر وتفاصيل دقيقة */}
       <motion.svg
-        width="48"
-        height="134"
+        width="30"
+        height="82"
         viewBox="0 0 60 172"
         fill="none"
-        animate={isBoosting ? { x: [0, -0.8, 0.8, 0] } : { x: [0, -0.25, 0.25, 0] }}
+        animate={isBoosting ? { x: [0, -0.7, 0.7, 0] } : { x: [0, -0.2, 0.2, 0] }}
         transition={{ duration: isBoosting ? 0.14 : 0.45, repeat: Infinity }}
-        className="drop-shadow-[0_12px_14px_rgba(0,0,0,0.82)]"
+        className="drop-shadow-[0_8px_10px_rgba(0,0,0,0.82)]"
       >
         {/* ظل الأرضية الممتد */}
         <ellipse cx="30" cy="92" rx="22" ry="70" fill="rgba(0,0,0,0.48)" />
@@ -302,17 +335,17 @@ const CartoonRaceCar: React.FC<{
       </motion.svg>
 
       {/* لهب النيترو المزدوج المتجه للأسفل */}
-      {(isBoosting || isDashing) && (
+      {(isBoosting || isDashing) && !isStalling && (
         <motion.div
           animate={{
-            scaleY: isDashing ? [1.2, 1.95, 1.3] : [0.85, 1.35, 0.95],
+            scaleY: isDashing ? [1.2, 1.85, 1.25] : [0.85, 1.3, 0.9],
             opacity: [0.85, 1, 0.8]
           }}
           transition={{ duration: 0.14, repeat: Infinity }}
-          className="-mt-3 flex items-start gap-2 pointer-events-none origin-top"
+          className="-mt-2 flex items-start gap-1 pointer-events-none origin-top"
         >
           {[0, 1].map(f => (
-            <svg key={f} width="11" height="24" viewBox="0 0 14 28" fill="none">
+            <svg key={f} width="7" height="15" viewBox="0 0 14 28" fill="none">
               <path d="M7 0 C13 9 12 19 7 28 C2 19 1 9 7 0 Z" fill={flameOuter} opacity="0.92" />
               <path d="M7 0 C10 7 10 14 7 20 C4 14 4 7 7 0 Z" fill="#fef08a" />
             </svg>
@@ -378,7 +411,8 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
   const [p1Input, setP1Input] = useState<string>('');
   const [p2Input, setP2Input] = useState<string>('');
 
-  // مؤقت ونتائج ولقطة عبور خط النهاية
+  // مؤقت ونتائج ولقطة عبور خط النهاية والعد التنازلي
+  const [countdown, setCountdown] = useState<number | null>(null);
   const [timeRemaining, setTimeRemaining] = useState<number>(60);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [winnerSide, setWinnerSide] = useState<'p1' | 'p2' | 'tie' | null>(null);
@@ -681,12 +715,36 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
     setTimeRemaining(safeTime);
     setElapsedSeconds(0);
     setWinnerSide(null);
+    setCountdown(3);
+    sounds.playCountdownBeep(false);
     setPhase('playing');
   };
 
+  // تسلسل العد التنازلي للانطلاق (٣.. ٢.. ١.. انطلق!)
+  useEffect(() => {
+    if (phase !== 'playing' || countdown === null) return;
+    const delay = countdown === 0 ? 520 : 720;
+    const t = window.setTimeout(() => {
+      if (countdown > 1) {
+        sounds.playCountdownBeep(false);
+        setCountdown(countdown - 1);
+      } else if (countdown === 1) {
+        sounds.playCountdownBeep(true);
+        setCountdown(0);
+      } else {
+        const now = Date.now();
+        raceRef.current.p1.questionStartedAt = now;
+        raceRef.current.p2.questionStartedAt = now;
+        raceRef.current.botNextActionAt = now + scheduleNextBotMs();
+        setCountdown(null);
+      }
+    }, delay);
+    return () => clearTimeout(t);
+  }, [phase, countdown, scheduleNextBotMs]);
+
   // حلقة حركة السيارات والوقود والاندفاع والمؤقت (requestAnimationFrame)
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || countdown !== null) return;
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -817,6 +875,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [
     phase,
+    countdown,
     difficulty,
     raceDuration,
     raceEndMode,
@@ -831,7 +890,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
   // إرسال إجابة عبر الكتابة أو الضغط على خيار متعدد
   const submitAnswerValue = useCallback(
     (side: 'p1' | 'p2', numericAns: number) => {
-      if (phase !== 'playing' || raceRef.current.ended || raceRef.current.crossing) return;
+      if (phase !== 'playing' || countdown !== null || raceRef.current.ended || raceRef.current.crossing) return;
       if (side === 'p2' && playerMode === 'solo') return;
 
       const questions = side === 'p1' ? p1Questions : p2Questions;
@@ -854,7 +913,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
         p2: { ...raceRef.current.p2 }
       });
     },
-    [phase, playerMode, p1Questions, p2Questions, applyAnswerOutcome]
+    [phase, countdown, playerMode, p1Questions, p2Questions, applyAnswerOutcome]
   );
 
   const submitTypedAnswer = (side: 'p1' | 'p2') => {
@@ -865,7 +924,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
   };
 
   const appendKeypadDigit = (side: 'p1' | 'p2', digit: string) => {
-    if (phase !== 'playing' || raceRef.current.crossing) return;
+    if (phase !== 'playing' || countdown !== null || raceRef.current.crossing) return;
     sounds.playTap();
     if (side === 'p1') {
       setP1Input(prev => (prev.length < 4 ? prev + digit : prev));
@@ -875,7 +934,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
   };
 
   const clearOrBackspace = (side: 'p1' | 'p2', all: boolean = false) => {
-    if (phase !== 'playing' || raceRef.current.crossing) return;
+    if (phase !== 'playing' || countdown !== null || raceRef.current.crossing) return;
     sounds.playTap();
     if (side === 'p1') {
       setP1Input(prev => (all ? '' : prev.slice(0, -1)));
@@ -886,7 +945,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
 
   // دعم اختصارات لوحة المفاتيح في الوضع الفردي لخيارات الاختيار من متعدد (١-٤)
   useEffect(() => {
-    if (phase !== 'playing' || playerMode !== 'solo' || answerInputMode !== 'choices') return;
+    if (phase !== 'playing' || countdown !== null || playerMode !== 'solo' || answerInputMode !== 'choices') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (raceRef.current.crossing || raceRef.current.ended) return;
       const idx = ['1', '2', '3', '4'].indexOf(e.key);
@@ -900,7 +959,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, playerMode, answerInputMode, p1Questions, submitAnswerValue]);
+  }, [phase, countdown, playerMode, answerInputMode, p1Questions, submitAnswerValue]);
 
   const renderPlayerCockpit = (side: 'p1' | 'p2', compactDual: boolean = false) => {
     const isP1 = side === 'p1';
@@ -932,18 +991,18 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
     return (
       <div
         className={`bg-slate-900/95 border-2 ${accentBorder} rounded-2xl ${
-          compactDual ? 'p-2.5 sm:p-3 space-y-2' : 'p-3 sm:p-3.5 space-y-2.5'
+          compactDual ? 'p-2 space-y-1.5' : 'p-2.5 space-y-2'
         } shadow-2xl flex flex-col justify-between h-full`}
       >
         {/* رأس مضغوط يجمع الاسم والوقود والسرعة والإحصائيات */}
         <div
-          className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-gradient-to-l ${headerGradient} border`}
+          className={`flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 rounded-xl bg-gradient-to-l ${headerGradient} border`}
         >
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className={`px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 ${badgeColor}`}>
+          <div className="flex items-center gap-1 min-w-0">
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black shrink-0 ${badgeColor}`}>
               {isP1 ? '١' : '٢'}
             </span>
-            <span className="text-xs sm:text-sm font-black text-white truncate max-w-[115px] font-['El_Messiri',serif]">
+            <span className="text-xs font-black text-white truncate max-w-[85px] font-['El_Messiri',serif]">
               {player.name}
             </span>
             <span className="text-[10px] font-mono font-black text-slate-300 bg-slate-950/70 px-1.5 py-0.5 rounded">
@@ -951,8 +1010,8 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-[10px] font-mono font-black">
-            <span className="flex items-center gap-1 text-amber-300">
+          <div className="flex items-center gap-1.5 text-[10px] font-mono font-black">
+            <span className="flex items-center gap-0.5 text-amber-300">
               <Fuel className="w-3 h-3" />
               <span>{toHindi(Math.round(player.fuel))}٪</span>
             </span>
@@ -966,7 +1025,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
         </div>
 
         {/* شريط وقود رفيع سريع القراءة */}
-        <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+        <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
           <div
             className={`h-full transition-all duration-150 ${
               player.fuel > 50
@@ -982,7 +1041,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
         {/* منطقة السؤال المضغوطة والأزرار الكبيرة السريعة */}
         <div
           className={`bg-slate-950/90 border border-slate-800 rounded-xl ${
-            compactDual ? 'p-2 sm:p-2.5 space-y-2' : 'p-3 space-y-2.5'
+            compactDual ? 'p-2 space-y-1.5' : 'p-2.5 space-y-2'
           } text-center relative overflow-hidden flex-1 flex flex-col justify-center`}
         >
           <div className="flex items-center justify-between gap-2 px-1">
@@ -990,13 +1049,14 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
               <AnimatePresence mode="wait">
                 <motion.div
                   key={player.questionIndex}
+                  dir="ltr"
                   initial={{ opacity: 0, scale: 0.92 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.92 }}
                   transition={{ duration: 0.12 }}
                   className={`${
-                    compactDual ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'
-                  } font-black font-mono text-white tracking-wider flex items-center justify-center gap-2 select-none mx-auto`}
+                    compactDual ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'
+                  } font-black font-mono text-white tracking-wider flex items-center justify-center gap-1.5 select-none mx-auto`}
                 >
                   <span>{toHindi(currentQ.a)}</span>
                   <span className={isP1 ? 'text-amber-400' : 'text-cyan-400'}>{currentQ.op}</span>
@@ -1009,7 +1069,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
           </div>
 
           {/* شارة التغذية الراجعة المدمجة */}
-          <div className="min-h-[20px] flex items-center justify-center">
+          <div className="min-h-[18px] flex items-center justify-center">
             <AnimatePresence mode="wait">
               {player.feedback ? (
                 <motion.div
@@ -1045,10 +1105,10 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                 <button
                   key={`${player.questionIndex}-${idx}`}
                   type="button"
-                  disabled={!!crossingBanner}
+                  disabled={!!crossingBanner || countdown !== null}
                   onClick={() => submitAnswerValue(side, opt)}
                   className={`${
-                    compactDual ? 'py-2.5 sm:py-3 text-xl sm:text-2xl' : 'py-3.5 sm:py-4 text-2xl sm:text-3xl'
+                    compactDual ? 'py-2 sm:py-2.5 text-lg sm:text-xl' : 'py-2.5 sm:py-3 text-xl sm:text-2xl'
                   } rounded-xl border-2 font-mono font-black shadow-md transition-all active:scale-95 cursor-pointer disabled:opacity-50 ${choiceBtnClass}`}
                 >
                   {toHindi(opt)}
@@ -1065,12 +1125,11 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                   e.preventDefault();
                   submitTypedAnswer(side);
                 }}
-                className="flex items-center gap-1.5"
+                className="flex items-center gap-1"
               >
                 <input
                   type="text"
-                  inputMode="numeric"
-                  autoFocus={playerMode === 'solo'}
+                  inputMode="none"
                   value={inputVal ? toHindi(inputVal) : ''}
                   onChange={e => {
                     const normalized = normalizeDigits(e.target.value);
@@ -1080,32 +1139,32 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                   placeholder="الناتج..."
                   className={`flex-1 min-w-0 bg-slate-900 border-2 ${
                     isP1 ? 'focus:border-amber-400 border-slate-700' : 'focus:border-cyan-400 border-slate-700'
-                  } rounded-xl px-2.5 py-1.5 text-center font-mono font-black text-lg text-white outline-none transition-colors`}
+                  } rounded-xl px-2 py-1 text-center font-mono font-black text-base text-white outline-none transition-colors`}
                 />
                 <button
                   type="submit"
-                  disabled={!inputVal || !!crossingBanner}
-                  className={`px-3.5 py-2 rounded-xl font-black text-xs shadow-md transition-all active:scale-95 disabled:opacity-40 cursor-pointer shrink-0 ${submitBtnClass}`}
+                  disabled={!inputVal || !!crossingBanner || countdown !== null}
+                  className={`px-3 py-1.5 rounded-xl font-black text-[11px] shadow-md transition-all active:scale-95 disabled:opacity-40 cursor-pointer shrink-0 ${submitBtnClass}`}
                 >
                   تحقق
                 </button>
               </form>
 
-              <div className={`grid ${compactDual ? 'grid-cols-6 gap-1' : 'grid-cols-3 gap-1.5'}`} dir="ltr">
+              <div className={`grid ${compactDual ? 'grid-cols-6 gap-1' : 'grid-cols-4 gap-1'}`} dir="ltr">
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map(d => (
                   <button
                     key={d}
                     type="button"
-                    disabled={!!crossingBanner}
+                    disabled={!!crossingBanner || countdown !== null}
                     onClick={() => appendKeypadDigit(side, d)}
-                    className="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-mono font-black text-sm border border-slate-700/80 transition-all cursor-pointer"
+                    className="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-mono font-black text-xs border border-slate-700/80 transition-all cursor-pointer"
                   >
                     {toHindi(d)}
                   </button>
                 ))}
                 <button
                   type="button"
-                  disabled={!!crossingBanner}
+                  disabled={!!crossingBanner || countdown !== null}
                   onClick={() => clearOrBackspace(side, false)}
                   onDoubleClick={() => clearOrBackspace(side, true)}
                   className="py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 active:scale-95 text-rose-300 font-black text-[11px] border border-rose-500/30 flex items-center justify-center gap-1 cursor-pointer"
@@ -1115,7 +1174,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                 </button>
                 <button
                   type="button"
-                  disabled={!inputVal || !!crossingBanner}
+                  disabled={!inputVal || !!crossingBanner || countdown !== null}
                   onClick={() => submitTypedAnswer(side)}
                   className={`py-1.5 rounded-lg font-black text-[11px] flex items-center justify-center gap-1 active:scale-95 disabled:opacity-40 cursor-pointer ${submitBtnClass}`}
                 >
@@ -1135,17 +1194,17 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
 
   // مضمار السباق العمودي (من أسفل الشاشة إلى الأعلى لمسافة أطول وإثارة أكبر!)
   const renderRaceTrack = (_tallArena: boolean = false) => (
-    <div className="bg-slate-900/95 border-2 border-slate-700/80 rounded-3xl p-2.5 sm:p-3.5 shadow-2xl flex flex-col justify-between gap-2 h-full min-h-0 relative overflow-hidden">
-      {/* رأس الحلبة */}
-      <div className="flex items-center justify-between text-xs font-black shrink-0">
-        <span className="text-amber-400 flex items-center gap-1.5">
-          <Flame className="w-4 h-4" />
-          <span>مضمار الانطلاق العمودي</span>
+    <div className="bg-slate-900/95 border-2 border-slate-700/80 rounded-3xl p-2 sm:p-2.5 shadow-2xl flex flex-col justify-between gap-1.5 h-full min-h-0 relative overflow-hidden">
+      {/* رأس الحلبة المدمج */}
+      <div className="flex items-center justify-between text-[11px] font-black shrink-0 px-1">
+        <span className="text-amber-400 flex items-center gap-1">
+          <Flame className="w-3.5 h-3.5" />
+          <span>مضمار الانطلاق</span>
         </span>
-        <span className="text-[11px] text-slate-300 font-bold">
+        <span className="text-[10px] text-slate-300 font-bold">
           {raceEndMode === 'questions'
-            ? `أول من يُكمل ${toHindi(questionCount)} إجابات ويعبر القمة يفوز 🏁`
-            : 'أول الواصلين للأعلى أو الأكثر مسافة يفوز 🏁'}
+            ? `أول من يُكمل ${toHindi(questionCount)} إجابات يفوز 🏁`
+            : 'الأكثر مسافة حتى النهاية يفوز 🏁'}
         </span>
       </div>
 
@@ -1235,7 +1294,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
               <div
                 className="absolute left-1/2 -translate-x-1/2 will-change-transform flex flex-col items-center z-20 transition-[bottom] duration-300 ease-out"
                 style={{
-                  bottom: `calc((100% - 172px) * ${Math.min(103, uiSnapshot.p2.visualDistance) / 100} + 10px)`
+                  bottom: `calc((100% - 108px) * ${Math.min(103, uiSnapshot.p2.visualDistance) / 100} + 8px)`
                 }}
               >
                 <AnimatePresence>
@@ -1245,7 +1304,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                       initial={{ opacity: 0, y: 8, scale: 0.8 }}
                       animate={{ opacity: 1, y: -4, scale: 1 }}
                       exit={{ opacity: 0, y: -12 }}
-                      className="mb-1 px-2 py-0.5 rounded-md bg-slate-950/95 border border-cyan-400/75 text-[10px] font-black text-cyan-300 whitespace-nowrap shadow-lg"
+                      className="mb-1 px-1.5 py-0.5 rounded-md bg-slate-950/95 border border-cyan-400/75 text-[9px] font-black text-cyan-300 whitespace-nowrap shadow-lg"
                     >
                       {uiSnapshot.p2.lastBoostBadge.text}
                     </motion.div>
@@ -1256,13 +1315,14 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                   variant="cyan"
                   isBoosting={uiSnapshot.p2.fuel > 8 && uiSnapshot.p2.speed > BASE_SPEED + 10}
                   isDashing={uiSnapshot.p2.dashBuffer > 0.25}
+                  isStalling={uiSnapshot.p2.feedback?.type === 'wrong'}
                   speed={uiSnapshot.p2.speed}
                   labelNumber={uiSnapshot.p2.isBot ? '🤖' : '٢'}
                 />
 
                 {/* اسم المتسابق الثاني والسرعة تحت السيارة بوضوح */}
-                <div className="mt-1 flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-400 text-slate-950 text-[10px] font-black shadow-md whitespace-nowrap">
-                  <span className="max-w-[90px] truncate">{uiSnapshot.p2.name}</span>
+                <div className="mt-0.5 flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-cyan-400 text-slate-950 text-[9px] font-black shadow-md whitespace-nowrap">
+                  <span className="max-w-[70px] truncate">{uiSnapshot.p2.name}</span>
                   <span className="opacity-75 font-mono">· {toHindi(Math.round(uiSnapshot.p2.speed))}</span>
                 </div>
               </div>
@@ -1290,7 +1350,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
             <div
               className="absolute left-1/2 -translate-x-1/2 will-change-transform flex flex-col items-center z-20 transition-[bottom] duration-300 ease-out"
               style={{
-                bottom: `calc((100% - 172px) * ${Math.min(103, uiSnapshot.p1.visualDistance) / 100} + 10px)`
+                bottom: `calc((100% - 108px) * ${Math.min(103, uiSnapshot.p1.visualDistance) / 100} + 8px)`
               }}
             >
               <AnimatePresence>
@@ -1300,7 +1360,7 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                     initial={{ opacity: 0, y: 8, scale: 0.8 }}
                     animate={{ opacity: 1, y: -4, scale: 1 }}
                     exit={{ opacity: 0, y: -12 }}
-                    className="mb-1 px-2 py-0.5 rounded-md bg-slate-950/95 border border-amber-400/75 text-[10px] font-black text-amber-300 whitespace-nowrap shadow-lg"
+                    className="mb-1 px-1.5 py-0.5 rounded-md bg-slate-950/95 border border-amber-400/75 text-[9px] font-black text-amber-300 whitespace-nowrap shadow-lg"
                   >
                     {uiSnapshot.p1.lastBoostBadge.text}
                   </motion.div>
@@ -1311,13 +1371,14 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
                 variant="amber"
                 isBoosting={uiSnapshot.p1.fuel > 8 && uiSnapshot.p1.speed > BASE_SPEED + 10}
                 isDashing={uiSnapshot.p1.dashBuffer > 0.25}
+                isStalling={uiSnapshot.p1.feedback?.type === 'wrong'}
                 speed={uiSnapshot.p1.speed}
                 labelNumber="١"
               />
 
               {/* اسم المتسابق الأول والسرعة */}
-              <div className="mt-1 flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shadow-md whitespace-nowrap">
-                <span className="max-w-[90px] truncate">{uiSnapshot.p1.name}</span>
+              <div className="mt-0.5 flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-black shadow-md whitespace-nowrap">
+                <span className="max-w-[70px] truncate">{uiSnapshot.p1.name}</span>
                 <span className="opacity-75 font-mono">· {toHindi(Math.round(uiSnapshot.p1.speed))}</span>
               </div>
             </div>
@@ -1331,6 +1392,50 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
             backgroundImage: 'repeating-linear-gradient(0deg, #f8fafc 0 22px, #ef4444 22px 44px)'
           }}
         />
+
+        {/* إشارة الانطلاق الضوئية (٣.. ٢.. ١.. انطلق!) */}
+        <AnimatePresence>
+          {countdown !== null && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              dir="rtl"
+              className="absolute inset-0 z-40 bg-slate-950/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+            >
+              <motion.div
+                key={countdown}
+                initial={{ scale: 0.75, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 1.15, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="bg-slate-900/95 border-2 border-slate-700 rounded-3xl px-7 py-5 shadow-2xl text-center space-y-3"
+              >
+                <div className="flex items-center justify-center gap-2.5 bg-slate-950 px-4 py-2 rounded-2xl border border-slate-800">
+                  {[3, 2, 1].map(light => (
+                    <span
+                      key={light}
+                      className={`w-5 h-5 rounded-full transition-all ${
+                        countdown === 0
+                          ? 'bg-emerald-400 shadow-[0_0_18px_rgba(52,211,153,0.95)]'
+                          : countdown <= light
+                          ? 'bg-rose-500 shadow-[0_0_16px_rgba(244,63,94,0.95)]'
+                          : 'bg-slate-800'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <div
+                  className={`text-4xl sm:text-5xl font-black font-['El_Messiri',serif] ${
+                    countdown === 0 ? 'text-emerald-400' : 'text-amber-300'
+                  }`}
+                >
+                  {countdown === 0 ? 'انطلق! 🏁' : toHindi(countdown)}
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* لافتة عبور خط النهاية الاحتفالية مباشرة فوق المضمار */}
         <AnimatePresence>
@@ -1358,16 +1463,16 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
       </div>
 
       {/* مقارنة المسافة المقطوعة أسفل المضمار */}
-      <div className={`grid gap-2 text-xs font-bold ${hasSecondCompetitor ? 'grid-cols-2' : 'grid-cols-1'}`}>
-        <div className="bg-slate-950/90 border border-amber-500/30 rounded-xl px-2.5 py-1.5 space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="text-amber-300 truncate max-w-[120px]">{uiSnapshot.p1.name}</span>
+      <div className={`grid gap-1.5 text-[11px] font-bold shrink-0 ${hasSecondCompetitor ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <div className="bg-slate-950/90 border border-amber-500/30 rounded-xl px-2 py-1 space-y-0.5">
+          <div className="flex items-center justify-between text-[10px]">
+            <span className="text-amber-300 truncate max-w-[100px]">{uiSnapshot.p1.name}</span>
             <span className="font-mono text-white">
               {toHindi(Math.round((uiSnapshot.p1.distance / 100) * TRACK_DISTANCE_METERS))} م (
               {toHindi(Math.round(uiSnapshot.p1.distance))}٪)
             </span>
           </div>
-          <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-150"
               style={{ width: `${Math.min(100, uiSnapshot.p1.distance)}%` }}
@@ -1376,15 +1481,15 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
         </div>
 
         {hasSecondCompetitor && (
-          <div className="bg-slate-950/90 border border-cyan-500/30 rounded-xl px-2.5 py-1.5 space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-cyan-300 truncate max-w-[120px]">{uiSnapshot.p2.name}</span>
+          <div className="bg-slate-950/90 border border-cyan-500/30 rounded-xl px-2 py-1 space-y-0.5">
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="text-cyan-300 truncate max-w-[100px]">{uiSnapshot.p2.name}</span>
               <span className="font-mono text-white">
                 {toHindi(Math.round((uiSnapshot.p2.distance / 100) * TRACK_DISTANCE_METERS))} م (
                 {toHindi(Math.round(uiSnapshot.p2.distance))}٪)
               </span>
             </div>
-            <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-cyan-500 to-sky-400 transition-all duration-150"
                 style={{ width: `${Math.min(100, uiSnapshot.p2.distance)}%` }}
@@ -1807,25 +1912,25 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
             </div>
 
             {playerMode === 'dual' ? (
-              /* الوضع الزوجي: المضمار العمودي الكبير في المنتصف + لوحتا أسئلة صغيرتان يمين ويسار */
-              <div className="grid grid-cols-2 lg:grid-cols-12 gap-2.5 items-stretch flex-1 min-h-0">
-                <div className="col-span-1 lg:col-span-3 order-2 lg:order-1 min-h-0">
+              /* الوضع الزوجي: المضمار العمودي الكبير في المنتصف + لوحتا أسئلة مصغرتان يمين ويسار */
+              <div className="grid grid-cols-2 lg:grid-cols-[228px_1fr_228px] xl:grid-cols-[250px_1fr_250px] gap-2 items-stretch flex-1 min-h-0">
+                <div className="col-span-1 order-2 lg:order-1 min-h-0">
                   {renderPlayerCockpit('p1', true)}
                 </div>
 
-                <div className="col-span-2 lg:col-span-6 order-1 lg:order-2 min-h-0">
+                <div className="col-span-2 lg:col-span-1 order-1 lg:order-2 min-h-0">
                   {renderRaceTrack(true)}
                 </div>
 
-                <div className="col-span-1 lg:col-span-3 order-3 min-h-0">
+                <div className="col-span-1 order-3 min-h-0">
                   {renderPlayerCockpit('p2', true)}
                 </div>
               </div>
             ) : (
-              /* الوضع الفردي: المضمار العمودي يأخذ المساحة الأكبر (٨ أعمدة) + لوحة الطالب (٤ أعمدة) */
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch flex-1 min-h-0">
-                <div className="lg:col-span-8 order-1 min-h-0">{renderRaceTrack(true)}</div>
-                <div className="lg:col-span-4 order-2 min-h-0">{renderPlayerCockpit('p1', false)}</div>
+              /* الوضع الفردي: المضمار العمودي يأخذ المساحة الأكبر + لوحة طالب مدمجة */
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-2 items-stretch flex-1 min-h-0">
+                <div className="order-1 min-h-0">{renderRaceTrack(true)}</div>
+                <div className="order-2 min-h-0">{renderPlayerCockpit('p1', false)}</div>
               </div>
             )}
           </div>

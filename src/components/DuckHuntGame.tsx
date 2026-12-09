@@ -55,6 +55,7 @@ interface DuckTarget {
   isCorrect: boolean;
   lane: number; // 0, 1, 2, 3
   x: number; // 0 to 100
+  wavePhase: number;
   dir: 1 | -1;
   speed: number;
   color: 'amber' | 'cyan' | 'emerald' | 'rose';
@@ -97,6 +98,13 @@ interface HitSplash {
   y: number;
   isHit: boolean;
   label: string;
+}
+
+interface ShotFlash {
+  id: string;
+  x: number;
+  y: number;
+  isHit: boolean;
 }
 
 const CartoonDuck: React.FC<{
@@ -262,6 +270,7 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; text: string } | null>(null);
   const [mistakes, setMistakes] = useState<MistakeLog[]>([]);
   const [splashes, setSplashes] = useState<HitSplash[]>([]);
+  const [shotFlashes, setShotFlashes] = useState<ShotFlash[]>([]);
   const [reticlePos, setReticlePos] = useState<{ x: number; y: number; visible: boolean }>({
     x: 50,
     y: 50,
@@ -269,6 +278,7 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
   });
 
   const lockedRef = useRef<boolean>(false);
+  const questionHadMistakeRef = useRef<boolean>(false);
   const startTimeRef = useRef<number>(Date.now());
   const pondRef = useRef<HTMLDivElement | null>(null);
 
@@ -299,12 +309,14 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
           isCorrect: val === q.answer,
           lane: lanes[i],
           x: 12 + Math.random() * 72,
+          wavePhase: Math.random() * Math.PI * 2,
           dir: Math.random() > 0.5 ? 1 : -1,
           speed: baseSpeed + Math.random() * 8,
           color: colors[i % colors.length],
           hitState: 'none'
         }))
       );
+      questionHadMistakeRef.current = false;
     },
     [duckSpeed]
   );
@@ -322,13 +334,15 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
     setElapsedSec(0);
     setFeedback(null);
     setMistakes([]);
+    setShotFlashes([]);
     lockedRef.current = false;
+    questionHadMistakeRef.current = false;
     startTimeRef.current = Date.now();
     if (built[0]) spawnDucksForQuestion(built[0], 0);
     setPhase('playing');
   };
 
-  // حركة البطات المستمرة في البحيرة والمؤقت
+  // حركة البطات المستمرة في البحيرة مع تموّج الماء والمؤقت
   useEffect(() => {
     if (phase !== 'playing') return;
     let last = performance.now();
@@ -351,7 +365,7 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
             nextX = 8;
             nextDir = 1;
           }
-          return { ...duck, x: nextX, dir: nextDir };
+          return { ...duck, x: nextX, dir: nextDir, wavePhase: duck.wavePhase + dt * 3.1 };
         })
       );
 
@@ -376,13 +390,31 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
     [onStageComplete]
   );
 
-  const handleShootDuck = (target: DuckTarget) => {
-    if (phase !== 'playing' || lockedRef.current) return;
+  const handleShootDuck = (target: DuckTarget, e?: React.MouseEvent<HTMLButtonElement>) => {
+    if (phase !== 'playing' || lockedRef.current || target.hitState !== 'none') return;
     const currentQ = questions[currentIndex];
     if (!currentQ) return;
 
-    lockedRef.current = true;
     const isHit = target.isCorrect;
+    if (isHit) {
+      lockedRef.current = true;
+    }
+
+    let tapX = target.x;
+    let tapY = 22 + target.lane * 17;
+    if (e && pondRef.current) {
+      const rect = pondRef.current.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0 && e.clientX > 0) {
+        tapX = ((e.clientX - rect.left) / rect.width) * 100;
+        tapY = ((e.clientY - rect.top) / rect.height) * 100;
+      }
+    }
+
+    const flashId = `flash-${Date.now()}`;
+    setShotFlashes(prev => [...prev, { id: flashId, x: tapX, y: tapY, isHit }]);
+    setTimeout(() => {
+      setShotFlashes(prev => prev.filter(f => f.id !== flashId));
+    }, 450);
 
     setDucks(prev =>
       prev.map(d =>
@@ -391,15 +423,15 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
     );
 
     const splashId = `${target.id}-${Date.now()}`;
-    const targetY = 14 + target.lane * 18;
-    let nextCorrect = correctCount;
+    const targetY = 18 + target.lane * 17;
 
     if (isHit) {
-      nextCorrect = correctCount + 1;
-      const newStreak = streak + 1;
-      const bonus = newStreak >= 3 ? 15 : 10;
+      const cleanFirstTry = !questionHadMistakeRef.current;
+      const nextCorrect = cleanFirstTry ? correctCount + 1 : correctCount;
+      const newStreak = cleanFirstTry ? streak + 1 : 0;
+      const bonus = newStreak >= 3 ? 15 : cleanFirstTry ? 10 : 5;
       setScore(prev => prev + bonus);
-      setCorrectCount(nextCorrect);
+      if (cleanFirstTry) setCorrectCount(nextCorrect);
       setStreak(newStreak);
       setSplashes(prev => [
         ...prev,
@@ -417,10 +449,29 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
       });
       sounds.playCorrect();
       playSplashSound(soundOn);
+
+      setTimeout(() => {
+        setSplashes(prev => prev.filter(s => s.id !== splashId));
+      }, 650);
+
+      setTimeout(() => {
+        const nextIdx = currentIndex + 1;
+        if (nextIdx < questions.length) {
+          setCurrentIndex(nextIdx);
+          setFeedback(null);
+          spawnDucksForQuestion(questions[nextIdx], nextIdx);
+          lockedRef.current = false;
+        } else {
+          finishDuckHunt(nextCorrect, questions.length);
+        }
+      }, 450);
     } else {
-      setWrongCount(prev => prev + 1);
+      if (!questionHadMistakeRef.current) {
+        questionHadMistakeRef.current = true;
+        setWrongCount(prev => prev + 1);
+        setMistakes(prev => [...prev, { question: currentQ.text, correctAnswer: currentQ.answer }]);
+      }
       setStreak(0);
-      setMistakes(prev => [...prev, { question: currentQ.text, correctAnswer: currentQ.answer }]);
       setSplashes(prev => [
         ...prev,
         {
@@ -433,26 +484,14 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
       ]);
       setFeedback({
         type: 'wrong',
-        text: `بطة خاطئة! الصحيح: ${currentQ.text} = ${toHindi(currentQ.answer)}`
+        text: 'بطة خاطئة! حاول مجدداً وصوّب على الناتج الصحيح 🎯'
       });
       sounds.playWrong();
+
+      setTimeout(() => {
+        setSplashes(prev => prev.filter(s => s.id !== splashId));
+      }, 650);
     }
-
-    setTimeout(() => {
-      setSplashes(prev => prev.filter(s => s.id !== splashId));
-    }, 650);
-
-    setTimeout(() => {
-      const nextIdx = currentIndex + 1;
-      if (nextIdx < questions.length) {
-        setCurrentIndex(nextIdx);
-        setFeedback(null);
-        spawnDucksForQuestion(questions[nextIdx], nextIdx);
-        lockedRef.current = false;
-      } else {
-        finishDuckHunt(nextCorrect, questions.length);
-      }
-    }, isHit ? 480 : 1000);
   };
 
   const currentQ = questions[currentIndex];
@@ -738,26 +777,53 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
                 <path d="M48 80 Q62 35 66 20 Q65 55 68 80 Z" fill="currentColor" />
               </svg>
 
-              {/* البطات المتحركة */}
-              {ducks.map(duck => (
-                <button
-                  key={duck.id}
-                  type="button"
-                  onClick={() => handleShootDuck(duck)}
-                  style={{
-                    left: `${duck.x}%`,
-                    top: `${22 + duck.lane * 17}%`
-                  }}
-                  className="absolute -translate-x-1/2 cursor-crosshair focus:outline-none p-1 z-20"
-                >
-                  <CartoonDuck
-                    color={duck.color}
-                    value={duck.value}
-                    dir={duck.dir}
-                    hitState={duck.hitState}
-                  />
-                </button>
-              ))}
+              {/* البطات المتحركة بتموج طبيعي على سطح الماء */}
+              {ducks.map(duck => {
+                const waveOffset = Math.sin(duck.wavePhase) * 1.6;
+                return (
+                  <button
+                    key={duck.id}
+                    type="button"
+                    disabled={duck.hitState !== 'none'}
+                    onClick={e => handleShootDuck(duck, e)}
+                    style={{
+                      left: `${duck.x}%`,
+                      top: `${21 + duck.lane * 17 + waveOffset}%`
+                    }}
+                    className={`absolute -translate-x-1/2 cursor-crosshair focus:outline-none p-1 z-20 ${
+                      duck.hitState === 'wrong' ? 'opacity-45 pointer-events-none' : ''
+                    }`}
+                  >
+                    <CartoonDuck
+                      color={duck.color}
+                      value={duck.value}
+                      dir={duck.dir}
+                      hitState={duck.hitState}
+                    />
+                  </button>
+                );
+              })}
+
+              {/* وميض الطلقة ورذاذ التصويب عند النقرة أو اللمس */}
+              <AnimatePresence>
+                {shotFlashes.map(fl => (
+                  <motion.div
+                    key={fl.id}
+                    initial={{ scale: 0.35, opacity: 1 }}
+                    animate={{ scale: 1.9, opacity: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.38, ease: 'easeOut' }}
+                    style={{ left: `${fl.x}%`, top: `${fl.y}%` }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full border-4 pointer-events-none z-30 flex items-center justify-center ${
+                      fl.isHit
+                        ? 'border-amber-300 bg-amber-300/25 shadow-[0_0_16px_rgba(251,191,36,0.7)]'
+                        : 'border-rose-400 bg-rose-500/20'
+                    }`}
+                  >
+                    <div className="w-2 h-2 rounded-full bg-white" />
+                  </motion.div>
+                ))}
+              </AnimatePresence>
 
               {/* مؤثرات تناثر المياه والنقاط الطائرة عند الإصابة */}
               <AnimatePresence>
@@ -824,10 +890,10 @@ export const DuckHuntGame: React.FC<DuckHuntGameProps> = ({
               </AnimatePresence>
             </div>
 
-            {/* لوحة السؤال المستهدف أسفل البحيرة بوضوح عالٍ ومضغوطة */}
-            <div className="bg-slate-900 border-2 border-amber-500/40 rounded-2xl py-2 px-5 text-center shadow-xl flex flex-wrap items-center justify-center gap-3 shrink-0">
+            {/* لوحة السؤال المستهدف أسفل البحيرة بحجم مدمج لتوسيع مساحة البحيرة */}
+            <div className="bg-slate-900 border-2 border-amber-500/40 rounded-2xl py-1.5 px-4 text-center shadow-xl flex flex-wrap items-center justify-center gap-2.5 shrink-0">
               <span className="text-xs font-bold text-slate-400">صوّب على البطة ذات الناتج:</span>
-              <div className="text-3xl sm:text-4xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2.5">
+              <div dir="ltr" className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2">
                 <span>{toHindi(currentQ.a)}</span>
                 <span className="text-amber-400">{currentQ.op}</span>
                 <span>{toHindi(currentQ.b)}</span>

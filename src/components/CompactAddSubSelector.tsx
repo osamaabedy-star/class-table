@@ -57,22 +57,22 @@ export const CompactAddSubSelector: React.FC<CompactAddSubSelectorProps> = ({
   ];
 
   return (
-    <div className="bg-slate-950/65 px-3 py-2.5 rounded-xl border border-emerald-500/30 space-y-2.5">
+    <div className="bg-slate-950/65 px-2.5 py-1.5 rounded-xl border border-emerald-500/30 space-y-1.5">
       {/* صف علوي: العنوان + معاينة سريعة لشكل المسألة */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="text-[11px] font-black text-emerald-400">
           عدد الخانات (الأرقام):
         </span>
         <span
           dir="ltr"
-          className="text-xs font-black font-mono px-2.5 py-0.5 rounded-lg bg-slate-900 text-amber-300 border border-slate-700/80"
+          className="text-[11px] font-black font-mono px-2 py-0.5 rounded-lg bg-slate-900 text-amber-300 border border-slate-700/80"
         >
           {getSampleText(config)}
         </span>
       </div>
 
       {/* أزرار جاهزة بضغطة واحدة */}
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1">
         {PRESETS.map(p => {
           const active = config.firstDigits === p.d1 && config.secondDigits === p.d2;
           return (
@@ -80,7 +80,7 @@ export const CompactAddSubSelector: React.FC<CompactAddSubSelectorProps> = ({
               key={p.label}
               type="button"
               onClick={() => setDigits(p.d1, p.d2)}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black border transition-all cursor-pointer whitespace-nowrap active:scale-95 ${
+              className={`px-2 py-1 rounded-lg text-[10px] font-black border transition-all cursor-pointer whitespace-nowrap active:scale-95 ${
                 active
                   ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow-sm'
                   : 'bg-slate-900/90 text-slate-300 border-slate-800 hover:text-white hover:border-slate-600'
@@ -93,7 +93,7 @@ export const CompactAddSubSelector: React.FC<CompactAddSubSelectorProps> = ({
       </div>
 
       {/* تخصيص مرن لكل عدد + التحكم بالحمل والاستلاف */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-800/80">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-1 border-t border-slate-800/80">
         <div className="bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-800/80 flex items-center justify-between gap-1.5">
           <span className="text-[10px] font-black text-slate-400 whitespace-nowrap">الأول:</span>
           <div className="grid grid-cols-3 gap-1 flex-1">

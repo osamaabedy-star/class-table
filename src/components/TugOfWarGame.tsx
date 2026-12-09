@@ -67,6 +67,12 @@ interface PullerState {
   feedback: { type: 'correct' | 'wrong'; text: string; ts: number } | null;
 }
 
+interface MistakeLog {
+  player: string;
+  question: string;
+  correctAnswer: number;
+}
+
 const normalizeDigits = (val: string): string =>
   val
     .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
@@ -98,7 +104,7 @@ const playRopePullSound = (enabled: boolean) => {
   }
 };
 
-// فريق كرتوني يشد الحبل بكل قوة (يمين ذهبي / يسار سماوي)
+// فريق كرتوني يشد الحبل بكل قوة (يمين ذهبي / يسار سماوي) مع غبار حركة عند السحب
 const TugTeamSvg: React.FC<{
   side: 'right' | 'left';
   pulling: boolean;
@@ -107,33 +113,50 @@ const TugTeamSvg: React.FC<{
   const jersey = isRight ? '#f59e0b' : '#06b6d4';
   const accent = isRight ? '#fde68a' : '#a5f3fc';
   return (
-    <motion.svg
-      width="84"
-      height="78"
-      viewBox="0 0 90 84"
-      fill="none"
-      animate={pulling ? { x: isRight ? [0, 8, 2] : [0, -8, -2], rotate: isRight ? 10 : -10 } : { x: 0, rotate: isRight ? 4 : -4 }}
-      transition={{ duration: 0.25 }}
-      style={{ transform: isRight ? 'scaleX(1)' : 'scaleX(-1)' }}
-      className="drop-shadow-[0_6px_10px_rgba(0,0,0,0.65)] shrink-0"
-    >
-      {/* ظل الأرض */}
-      <ellipse cx="45" cy="78" rx="34" ry="4.5" fill="rgba(0,0,0,0.45)" />
-      {/* اللاعب الخلفي المساند */}
-      <circle cx="66" cy="24" r="7.5" fill="#fed7aa" stroke="#0f172a" strokeWidth="1.5" />
-      <path d="M60 22 C60 15 72 15 72 22 Z" fill="#0f172a" />
-      <path d="M58 34 L73 34 L76 55 L57 55 Z" fill={jersey} stroke="#0f172a" strokeWidth="1.6" />
-      <path d="M61 55 L56 75 M70 55 L76 75" stroke="#1e293b" strokeWidth="6" strokeLinecap="round" />
-      {/* اللاعب الأمامي المائل للخلف لشد الحبل */}
-      <circle cx="38" cy="20" r="9" fill="#fed7aa" stroke="#0f172a" strokeWidth="1.6" />
-      <path d="M31 18 C31 9 46 9 46 18 Z" fill="#0f172a" />
-      <path d="M29 31 L48 31 L52 56 L27 56 Z" fill={jersey} stroke="#0f172a" strokeWidth="1.8" />
-      <rect x="33" y="37" width="12" height="5" rx="2" fill={accent} opacity="0.9" />
-      <path d="M33 56 L25 75 M44 56 L50 75" stroke="#0f172a" strokeWidth="7" strokeLinecap="round" />
-      {/* الأذرع ممسكة بالحبل */}
-      <path d="M31 38 L8 46" stroke="#fed7aa" strokeWidth="5.5" strokeLinecap="round" />
-      <path d="M62 40 L20 46" stroke="#fed7aa" strokeWidth="4.5" strokeLinecap="round" />
-    </motion.svg>
+    <div className="relative flex items-center justify-center shrink-0">
+      <AnimatePresence>
+        {pulling && (
+          <motion.div
+            initial={{ opacity: 0.9, scale: 0.5, x: 0 }}
+            animate={{ opacity: 0, scale: 1.5, x: isRight ? -18 : 18 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35 }}
+            className={`absolute bottom-1 ${isRight ? 'left-1' : 'right-1'} flex gap-1 pointer-events-none`}
+          >
+            <span className="w-3.5 h-3.5 rounded-full bg-amber-200/45 blur-[1px]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-300/40 blur-[1px]" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <motion.svg
+        width="96"
+        height="88"
+        viewBox="0 0 90 84"
+        fill="none"
+        animate={pulling ? { x: isRight ? [0, 9, 2] : [0, -9, -2], rotate: isRight ? 11 : -11 } : { x: 0, rotate: isRight ? 4 : -4 }}
+        transition={{ duration: 0.25 }}
+        style={{ transform: isRight ? 'scaleX(1)' : 'scaleX(-1)' }}
+        className="drop-shadow-[0_6px_10px_rgba(0,0,0,0.65)] shrink-0"
+      >
+        {/* ظل الأرض */}
+        <ellipse cx="45" cy="78" rx="34" ry="4.5" fill="rgba(0,0,0,0.45)" />
+        {/* اللاعب الخلفي المساند */}
+        <circle cx="66" cy="24" r="7.5" fill="#fed7aa" stroke="#0f172a" strokeWidth="1.5" />
+        <path d="M60 22 C60 15 72 15 72 22 Z" fill="#0f172a" />
+        <path d="M58 34 L73 34 L76 55 L57 55 Z" fill={jersey} stroke="#0f172a" strokeWidth="1.6" />
+        <path d="M61 55 L56 75 M70 55 L76 75" stroke="#1e293b" strokeWidth="6" strokeLinecap="round" />
+        {/* اللاعب الأمامي المائل للخلف لشد الحبل */}
+        <circle cx="38" cy="20" r="9" fill="#fed7aa" stroke="#0f172a" strokeWidth="1.6" />
+        <path d="M31 18 C31 9 46 9 46 18 Z" fill="#0f172a" />
+        <path d="M29 31 L48 31 L52 56 L27 56 Z" fill={jersey} stroke="#0f172a" strokeWidth="1.8" />
+        <rect x="33" y="37" width="12" height="5" rx="2" fill={accent} opacity="0.9" />
+        <path d="M33 56 L25 75 M44 56 L50 75" stroke="#0f172a" strokeWidth="7" strokeLinecap="round" />
+        {/* الأذرع ممسكة بالحبل */}
+        <path d="M31 38 L8 46" stroke="#fed7aa" strokeWidth="5.5" strokeLinecap="round" />
+        <path d="M62 40 L20 46" stroke="#fed7aa" strokeWidth="4.5" strokeLinecap="round" />
+      </motion.svg>
+    </div>
   );
 };
 
@@ -184,10 +207,12 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
   const [p2Input, setP2Input] = useState<string>('');
 
   // ropePos: 0 = الوسط، +100 = فوز الطالب ١ (يمين)، -100 = فوز الطالب ٢ (يسار)
+  const [countdown, setCountdown] = useState<number | null>(null);
   const [ropePos, setRopePos] = useState<number>(0);
   const [pullFlash, setPullFlash] = useState<'p1' | 'p2' | null>(null);
   const [timeLeft, setTimeLeft] = useState<number>(60);
   const [winnerSide, setWinnerSide] = useState<'p1' | 'p2' | 'tie' | null>(null);
+  const [mistakes, setMistakes] = useState<MistakeLog[]>([]);
 
   const stateRef = useRef<{
     p1: PullerState;
@@ -196,13 +221,15 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
     timeLeft: number;
     ended: boolean;
     botNextAt: number;
+    mistakes: MistakeLog[];
   }>({
     p1: { name: '١', correctCount: 0, wrongCount: 0, pullsCount: 0, streak: 0, qIndex: 0, questionStartedAt: Date.now(), feedback: null },
     p2: { name: '٢', correctCount: 0, wrongCount: 0, pullsCount: 0, streak: 0, qIndex: 0, questionStartedAt: Date.now(), feedback: null },
     rope: 0,
     timeLeft: 60,
     ended: false,
-    botNextAt: 0
+    botNextAt: 0,
+    mistakes: []
   });
 
   const [snapshot, setSnapshot] = useState<{ p1: PullerState; p2: PullerState }>({
@@ -225,6 +252,7 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
     (winner: 'p1' | 'p2' | 'tie') => {
       if (stateRef.current.ended) return;
       stateRef.current.ended = true;
+      setMistakes([...stateRef.current.mistakes]);
       setWinnerSide(winner);
       setPhase('finished');
       sounds.playFanfare();
@@ -243,7 +271,7 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
   const applyPull = useCallback(
     (side: 'p1' | 'p2', ans: number, playSfx: boolean) => {
       const st = stateRef.current;
-      if (st.ended) return;
+      if (st.ended || countdown !== null) return;
 
       const player = side === 'p1' ? st.p1 : st.p2;
       const qBank = side === 'p1' ? p1Questions : p2Questions;
@@ -287,6 +315,13 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
       } else {
         player.wrongCount += 1;
         player.streak = 0;
+        if (!player.isBot) {
+          st.mistakes.push({
+            player: player.name,
+            question: q.text,
+            correctAnswer: q.answer
+          });
+        }
         player.feedback = {
           type: 'wrong',
           text: `خطأ (${q.text} = ${toHindi(q.answer)})`,
@@ -299,7 +334,7 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
       player.questionStartedAt = now;
       setSnapshot({ p1: { ...st.p1 }, p2: { ...st.p2 } });
     },
-    [p1Questions, p2Questions, soundOn, finishMatch]
+    [p1Questions, p2Questions, soundOn, finishMatch, countdown]
   );
 
   const startGame = () => {
@@ -340,18 +375,43 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
       rope: 0,
       timeLeft: durationSec,
       ended: false,
-      botNextAt: now + 2600 + Math.random() * 1400
+      botNextAt: now + 2600 + Math.random() * 1400,
+      mistakes: []
     };
 
+    setMistakes([]);
     setRopePos(0);
     setTimeLeft(durationSec);
     setWinnerSide(null);
     setSnapshot({ p1: { ...init1 }, p2: { ...init2 } });
+    setCountdown(3);
+    sounds.playCountdownBeep(false);
     setPhase('playing');
   };
 
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || countdown === null) return;
+    const delay = countdown === 0 ? 500 : 700;
+    const t = window.setTimeout(() => {
+      if (countdown > 1) {
+        sounds.playCountdownBeep(false);
+        setCountdown(countdown - 1);
+      } else if (countdown === 1) {
+        sounds.playCountdownBeep(true);
+        setCountdown(0);
+      } else {
+        const now = Date.now();
+        stateRef.current.p1.questionStartedAt = now;
+        stateRef.current.p2.questionStartedAt = now;
+        stateRef.current.botNextAt = now + 2200 + Math.random() * 1400;
+        setCountdown(null);
+      }
+    }, delay);
+    return () => clearTimeout(t);
+  }, [phase, countdown]);
+
+  useEffect(() => {
+    if (phase !== 'playing' || countdown !== null) return;
     const id = setInterval(() => {
       const st = stateRef.current;
       if (st.ended) return;
@@ -378,9 +438,10 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
     }, 250);
 
     return () => clearInterval(id);
-  }, [phase, playerMode, p2Questions, applyPull, finishMatch]);
+  }, [phase, countdown, playerMode, p2Questions, applyPull, finishMatch]);
 
   const submitTyped = (side: 'p1' | 'p2') => {
+    if (countdown !== null) return;
     const raw = side === 'p1' ? p1Input : p2Input;
     const cleaned = normalizeDigits(raw.trim());
     if (!cleaned) return;
@@ -400,30 +461,30 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
       <div
         className={`bg-slate-900/95 border-2 ${
           isP1 ? 'border-amber-500/45' : 'border-cyan-500/45'
-        } rounded-2xl p-2.5 sm:p-3 space-y-2 shadow-xl flex flex-col justify-between`}
+        } rounded-2xl p-2 space-y-1.5 shadow-xl flex flex-col justify-between`}
       >
-        <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-xl bg-slate-950/80 border border-slate-800">
+        <div className="flex items-center justify-between gap-2 px-2 py-0.5 rounded-lg bg-slate-950/80 border border-slate-800">
           <div className="flex items-center gap-1.5 min-w-0">
             <span
-              className={`px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
+              className={`px-1.5 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
                 isP1 ? 'bg-amber-400 text-slate-950' : 'bg-cyan-400 text-slate-950'
               }`}
             >
               {isP1 ? '١' : '٢'}
             </span>
-            <span className="text-xs sm:text-sm font-black text-white truncate font-['El_Messiri',serif]">
+            <span className="text-xs font-black text-white truncate font-['El_Messiri',serif]">
               {player.name}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[11px] font-mono font-black">
+          <div className="flex items-center gap-2 text-[10px] font-mono font-black">
             <span className="text-emerald-400">✓{toHindi(player.correctCount)}</span>
             <span className="text-rose-400">✕{toHindi(player.wrongCount)}</span>
           </div>
         </div>
 
-        <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-2 sm:p-2.5 text-center space-y-2">
+        <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-1.5 sm:p-2 text-center space-y-1.5">
           {q && (
-            <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2 select-none">
+            <div dir="ltr" className="text-xl sm:text-2xl font-black font-mono text-white tracking-wider flex items-center justify-center gap-2 select-none">
               <span>{toHindi(q.a)}</span>
               <span className={isP1 ? 'text-amber-400' : 'text-cyan-400'}>{q.op}</span>
               <span>{toHindi(q.b)}</span>
@@ -432,7 +493,7 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
             </div>
           )}
 
-          <div className="min-h-[18px] flex items-center justify-center">
+          <div className="min-h-[16px] flex items-center justify-center">
             {player.feedback ? (
               <span
                 className={`text-[10px] font-black px-2 py-0.5 rounded ${
@@ -454,8 +515,9 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
                 <button
                   key={`${player.qIndex}-${idx}`}
                   type="button"
+                  disabled={countdown !== null}
                   onClick={() => applyPull(side, opt, true)}
-                  className={`py-2.5 sm:py-3 rounded-xl border-2 font-mono font-black text-xl sm:text-2xl transition-all active:scale-95 cursor-pointer bg-slate-800 border-slate-700 text-white ${
+                  className={`py-1.5 sm:py-2 rounded-xl border-2 font-mono font-black text-lg sm:text-xl transition-all active:scale-95 cursor-pointer disabled:opacity-50 bg-slate-800 border-slate-700 text-white ${
                     isP1
                       ? 'hover:bg-amber-500 hover:text-slate-950 hover:border-amber-300'
                       : 'hover:bg-cyan-500 hover:text-slate-950 hover:border-cyan-300'
@@ -474,11 +536,11 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
                   e.preventDefault();
                   submitTyped(side);
                 }}
-                className="flex items-center gap-1.5"
+                className="flex items-center gap-1"
               >
                 <input
                   type="text"
-                  inputMode="numeric"
+                  inputMode="none"
                   value={inputVal ? toHindi(inputVal) : ''}
                   onChange={e => {
                     const norm = normalizeDigits(e.target.value).slice(0, 4);
@@ -486,12 +548,12 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
                     else setP2Input(norm);
                   }}
                   placeholder="الناتج..."
-                  className="flex-1 min-w-0 bg-slate-900 border-2 border-slate-700 focus:border-amber-400 rounded-xl px-2.5 py-1.5 text-center font-mono font-black text-lg text-white outline-none"
+                  className="flex-1 min-w-0 bg-slate-900 border-2 border-slate-700 focus:border-amber-400 rounded-xl px-2 py-1 text-center font-mono font-black text-base text-white outline-none"
                 />
                 <button
                   type="submit"
-                  disabled={!inputVal}
-                  className={`px-3.5 py-2 rounded-xl font-black text-xs cursor-pointer disabled:opacity-40 ${
+                  disabled={!inputVal || countdown !== null}
+                  className={`px-3 py-1.5 rounded-xl font-black text-xs cursor-pointer disabled:opacity-40 ${
                     isP1 ? 'bg-amber-400 text-slate-950' : 'bg-cyan-400 text-slate-950'
                   }`}
                 >
@@ -503,28 +565,30 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
                   <button
                     key={d}
                     type="button"
+                    disabled={countdown !== null}
                     onClick={() => {
                       sounds.playTap();
                       if (side === 'p1') setP1Input(p => (p.length < 4 ? p + d : p));
                       else setP2Input(p => (p.length < 4 ? p + d : p));
                     }}
-                    className="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 font-mono font-black text-sm text-white border border-slate-700 cursor-pointer"
+                    className="py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-mono font-black text-xs text-white border border-slate-700 cursor-pointer disabled:opacity-50"
                   >
                     {toHindi(d)}
                   </button>
                 ))}
                 <button
                   type="button"
+                  disabled={countdown !== null}
                   onClick={() => (side === 'p1' ? setP1Input(p => p.slice(0, -1)) : setP2Input(p => p.slice(0, -1)))}
-                  className="py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center justify-center cursor-pointer"
+                  className="py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center justify-center cursor-pointer disabled:opacity-50"
                 >
                   <Delete className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
-                  disabled={!inputVal}
+                  disabled={!inputVal || countdown !== null}
                   onClick={() => submitTyped(side)}
-                  className={`py-1.5 rounded-lg font-black flex items-center justify-center cursor-pointer disabled:opacity-40 ${
+                  className={`py-1 rounded-lg font-black flex items-center justify-center cursor-pointer disabled:opacity-40 ${
                     isP1 ? 'bg-amber-400 text-slate-950' : 'bg-cyan-400 text-slate-950'
                   }`}
                 >
@@ -809,20 +873,26 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
                 </span>
               </div>
 
-              {/* مجموعة الفريقين والحبل المتحرك (تتحرك مع تغير ropePos) */}
+              {/* مجموعة الفريقين والحبل المتحرك (تتحرك مع تغير ropePos وتهتز عند اشتداد التنافس) */}
               <div className="relative flex-1 flex items-center justify-center overflow-hidden">
                 <motion.div
-                  animate={{ x: `${ropePos * 0.28}%` }}
-                  transition={{ type: 'spring', stiffness: 170, damping: 18 }}
-                  className="flex items-center justify-center w-[92%] max-w-3xl"
+                  animate={{
+                    x: `${ropePos * 0.28}%`,
+                    y: Math.abs(ropePos) >= 65 ? [0, -1.5, 1.5, 0] : 0
+                  }}
+                  transition={{
+                    x: { type: 'spring', stiffness: 170, damping: 18 },
+                    y: { duration: 0.18, repeat: Math.abs(ropePos) >= 65 ? Infinity : 0 }
+                  }}
+                  className="flex items-center justify-center w-[94%] max-w-4xl"
                 >
                   {/* الفريق الأيسر (الطالب ٢ - سماوي) */}
                   <TugTeamSvg side="left" pulling={pullFlash === 'p2'} />
 
                   {/* الحبل المجدول مع العلم الأوسط */}
-                  <div className="relative flex-1 h-3.5 -mx-4 flex items-center">
+                  <div className="relative flex-1 h-4 -mx-4 flex items-center">
                     <div
-                      className="w-full h-3 rounded-full border border-amber-950 shadow-lg"
+                      className="w-full h-3.5 rounded-full border border-amber-950 shadow-lg"
                       style={{
                         backgroundImage:
                           'repeating-linear-gradient(45deg, #f59e0b 0 8px, #d97706 8px 16px, #fbbf24 16px 24px)'
@@ -843,7 +913,7 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
               </div>
 
               {/* شريط ميزان القوة في أسفل الساحة */}
-              <div className="px-4 pb-3 z-10">
+              <div className="px-4 pb-2.5 z-10">
                 <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700 relative">
                   <div
                     className="absolute inset-y-0 left-0 bg-cyan-500/80 transition-all duration-200"
@@ -856,6 +926,36 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
                   <div className="absolute inset-y-0 left-1/2 w-1 -translate-x-1/2 bg-white z-10" />
                 </div>
               </div>
+
+              {/* عدّ تنازلي للانطلاق فوق ساحة شدّ الحبل */}
+              <AnimatePresence>
+                {countdown !== null && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    dir="rtl"
+                    className="absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+                  >
+                    <motion.div
+                      key={countdown}
+                      initial={{ scale: 0.75, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 1.15, opacity: 0 }}
+                      className="bg-slate-900/95 border-2 border-amber-400/50 rounded-3xl px-8 py-5 shadow-2xl text-center space-y-2"
+                    >
+                      <span className="text-xs font-black text-slate-300 block">استعد لشدّ الحبل 🪢</span>
+                      <div
+                        className={`text-4xl sm:text-5xl font-black font-['El_Messiri',serif] ${
+                          countdown === 0 ? 'text-emerald-400' : 'text-amber-300'
+                        }`}
+                      >
+                        {countdown === 0 ? 'اسحب! ⚡' : toHindi(countdown)}
+                      </div>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* لوحات الأسئلة المدمجة أسفل الساحة */}
@@ -865,7 +965,7 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
                 {renderPod('p2')}
               </div>
             ) : (
-              <div className="max-w-xl mx-auto w-full shrink-0">{renderPod('p1')}</div>
+              <div className="max-w-lg mx-auto w-full shrink-0">{renderPod('p1')}</div>
             )}
           </div>
         )}
@@ -885,7 +985,11 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
                   ? 'تعادل بطولي في شدّ الحبل! 🤝'
                   : `بطل شدّ الحبل: ${winnerSide === 'p1' ? snapshot.p1.name : snapshot.p2.name} 🏆`}
               </h2>
-              <p className="text-xs text-slate-400 font-bold mt-1">منافسة حماسية في الضرب والقسمة</p>
+              <p className="text-xs text-slate-400 font-bold mt-1">
+                {mathTrack === 'mul_div'
+                  ? 'منافسة حماسية في الضرب والقسمة'
+                  : 'منافسة حماسية في الجمع والطرح'}
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-center font-mono">
@@ -908,6 +1012,26 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
                 <span className="text-[11px] font-sans text-slate-400 block">إجابات صحيحة</span>
               </div>
             </div>
+
+            {mistakes.length > 0 && (
+              <div className="bg-slate-950/80 border border-rose-500/30 rounded-2xl p-3 text-right space-y-2">
+                <span className="text-xs font-black text-rose-300 flex items-center gap-1">
+                  <XCircle className="w-3.5 h-3.5" />
+                  <span>مسائل للمراجعة ({toHindi(mistakes.length)}):</span>
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {mistakes.slice(0, 8).map((m, i) => (
+                    <span
+                      key={i}
+                      className="px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs font-mono font-bold"
+                    >
+                      <span className="text-slate-400 text-[10px]">({m.player}) </span>
+                      {m.question} ← <span className="text-emerald-400">{toHindi(m.correctAnswer)}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-wrap gap-2.5 pt-1">
               <button

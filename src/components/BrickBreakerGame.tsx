@@ -73,12 +73,22 @@ interface ShardPopup {
   label: string;
 }
 
+interface BrickDebrisPiece {
+  id: string;
+  xPct: number;
+  yPct: number;
+  dx: number;
+  dy: number;
+  rot: number;
+  bgClass: string;
+}
+
 interface MistakeLog {
   question: string;
   correctAnswer: number;
 }
 
-const playBrickBreakSound = (enabled: boolean) => {
+const playBrickBreakSound = (enabled: boolean, currentStreak = 1) => {
   if (!enabled || typeof window === 'undefined') return;
   try {
     const AudioCtx =
@@ -88,10 +98,11 @@ const playBrickBreakSound = (enabled: boolean) => {
     const ctx = new AudioCtx();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
+    const baseFreq = 580 + Math.min(currentStreak, 6) * 65;
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(620, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(160, ctx.currentTime + 0.14);
-    gain.gain.setValueAtTime(0.09, ctx.currentTime);
+    osc.frequency.setValueAtTime(baseFreq, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(165, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.1, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -133,6 +144,7 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
   const [elapsedSec, setElapsedSec] = useState<number>(0);
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong' | 'unlock'; text: string } | null>(null);
   const [popups, setPopups] = useState<ShardPopup[]>([]);
+  const [debris, setDebris] = useState<BrickDebrisPiece[]>([]);
   const [mistakes, setMistakes] = useState<MistakeLog[]>([]);
 
   const bricksRef = useRef<WallBrick[]>([]);
@@ -231,6 +243,7 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
     setElapsedSec(0);
     setFeedback(null);
     setPopups([]);
+    setDebris([]);
     setMistakes([]);
     lockedRef.current = false;
     startTimeRef.current = Date.now();
@@ -277,7 +290,32 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
     if (isHit) {
       setShatteringId(brick.id);
       sounds.playCorrect();
-      playBrickBreakSound(soundOn);
+      playBrickBreakSound(soundOn, streak + 1);
+
+      const debrisPalette: Record<WallBrick['color'], string> = {
+        cyan: 'bg-cyan-400',
+        violet: 'bg-violet-400',
+        emerald: 'bg-emerald-400',
+        amber: 'bg-amber-400',
+        sky: 'bg-sky-400'
+      };
+      const spawned = Array.from({ length: 6 }, (_, i) => {
+        const angle = (Math.PI * 2 * i) / 6 + (Math.random() - 0.5) * 0.4;
+        const speed = 34 + Math.random() * 28;
+        return {
+          id: `${popId}-deb-${i}`,
+          xPct: brick.xPct,
+          yPct: brick.yPct,
+          dx: Math.cos(angle) * speed,
+          dy: Math.sin(angle) * speed + 24,
+          rot: (Math.random() - 0.5) * 320,
+          bgClass: debrisPalette[brick.color]
+        };
+      });
+      setDebris(prev => [...prev, ...spawned]);
+      setTimeout(() => {
+        setDebris(prev => prev.filter(d => !d.id.startsWith(`${popId}-deb-`)));
+      }, 650);
     } else {
       sounds.playWrong();
     }
@@ -446,20 +484,20 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
 
       <main
         className={`flex-1 min-h-0 flex flex-col items-center ${
-          phase === 'playing' ? 'justify-stretch p-2 sm:p-3 max-w-6xl' : 'justify-center p-3 sm:p-5 max-w-5xl'
+          phase === 'playing' ? 'justify-stretch p-1.5 sm:p-2 max-w-7xl' : 'justify-center p-3 sm:p-4 max-w-5xl'
         } mx-auto w-full`}
       >
         {phase === 'setup' && (
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-2xl bg-slate-900/95 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-2xl space-y-3 my-auto"
+            className="w-full max-w-2xl bg-slate-900/95 border border-slate-800 p-3.5 sm:p-4 rounded-3xl shadow-2xl space-y-2.5 my-auto"
           >
-            <div className="text-center space-y-1 pb-2 border-b border-slate-800">
-              <span className="text-[11px] font-black text-violet-400 block">
+            <div className="text-center space-y-0.5 pb-1.5 border-b border-slate-800">
+              <span className="text-[10px] font-black text-violet-400 block">
                 المرحلة السابعة · جدار الطوب
               </span>
-              <h1 className="text-lg sm:text-xl font-black text-white font-['El_Messiri',serif]">
+              <h1 className="text-base sm:text-lg font-black text-white font-['El_Messiri',serif]">
                 🧱 إعداد لعبة تدمير جدار الطوب
               </h1>
               <p className="text-[11px] text-slate-400 font-bold">
@@ -531,9 +569,9 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
         )}
 
         {phase === 'playing' && (
-          <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
+          <div className="w-full flex-1 min-h-0 flex flex-col gap-1.5">
             {/* شريط الحالة المدمج */}
-            <div className="bg-slate-900/95 border border-slate-800 rounded-2xl px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
+            <div className="bg-slate-900/95 border border-slate-800 rounded-2xl px-3.5 py-1 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
               <div className="flex items-center gap-2.5 text-xs font-black">
                 <span className="bg-violet-500/20 text-violet-300 border border-violet-500/35 px-2.5 py-0.5 rounded-lg font-mono">
                   المُحطّم: {toHindi(brokenCount)} / {toHindi(wallSize)}
@@ -584,10 +622,10 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
               </div>
             </div>
 
-            {/* ساحة جدار الطوب الصافية (بدون مضرب أو كرة أو أي نوافذ تغطي الطوب) */}
+            {/* ساحة جدار الطوب الصافية والكبيرة */}
             <div
               dir="ltr"
-              className="relative flex-1 min-h-0 w-full rounded-3xl overflow-hidden border-2 border-violet-500/40 shadow-2xl bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 select-none flex flex-col justify-center p-3 sm:p-5"
+              className="relative flex-1 min-h-0 w-full rounded-3xl overflow-hidden border-2 border-violet-500/40 shadow-2xl bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 select-none flex flex-col justify-center p-2.5 sm:p-4"
             >
               {/* ملمس الجدار الخلفي */}
               <div
@@ -600,7 +638,7 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
               />
 
               {/* الجدار المرصوص بنقشة البناء المتداخلة بعدد الأسئلة المختار */}
-              <div className="relative z-20 w-full max-w-5xl mx-auto space-y-2 sm:space-y-2.5">
+              <div className="relative z-20 w-full max-w-6xl mx-auto space-y-2 sm:space-y-2.5">
                 {Array.from({ length: rowsCount }).map((_, rIdx) => {
                   const rowBricks = bricks.filter(b => b.row === rIdx);
                   const isStaggered = rIdx % 2 === 1;
@@ -642,7 +680,11 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                                   : { scale: 1, opacity: 1 }
                               }
                               transition={{ duration: 0.2 }}
-                              className={`h-14 sm:h-[68px] lg:h-[76px] rounded-xl border-2 flex flex-col items-center justify-center relative transition-all shadow-lg ${
+                              className={`${
+                                rowsCount <= 3
+                                  ? 'h-16 sm:h-[78px] lg:h-[88px]'
+                                  : 'h-14 sm:h-[66px] lg:h-[74px]'
+                              } rounded-xl border-2 flex flex-col items-center justify-center relative transition-all shadow-lg overflow-hidden ${
                                 isBroken
                                   ? 'opacity-0 border-dashed border-slate-800'
                                   : isRed
@@ -656,23 +698,39 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                                 <div className="absolute top-1 inset-x-2 h-1 rounded-full bg-white/30 pointer-events-none" />
                               )}
 
+                              {/* شقوق بسيطة على الطوبة المقفلة بالخطأ */}
+                              {isRed && (
+                                <svg
+                                  viewBox="0 0 100 50"
+                                  preserveAspectRatio="none"
+                                  className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
+                                >
+                                  <path
+                                    d="M18 0 L28 18 L20 30 L32 50 M78 0 L68 20 L76 34 L64 50"
+                                    stroke="#fecdd3"
+                                    strokeWidth="2"
+                                    fill="none"
+                                  />
+                                </svg>
+                              )}
+
                               {!isBroken && (
-                                <div className="flex items-center justify-center gap-1.5 px-1">
+                                <div className="relative z-10 flex items-center justify-center gap-1.5 px-1">
                                   {isRed && <Lock className="w-4 h-4 text-rose-200 shrink-0" />}
-                                  <span className="font-mono font-black text-base sm:text-xl lg:text-2xl drop-shadow tracking-wide">
+                                  <span className="font-mono font-black text-lg sm:text-2xl lg:text-3xl drop-shadow tracking-wide">
                                     {brick.question.text}
                                   </span>
                                 </div>
                               )}
 
                               {isRed && (
-                                <span className="text-[9px] sm:text-[10px] font-sans font-black text-rose-100 mt-0.5">
+                                <span className="relative z-10 text-[9px] sm:text-[10px] font-sans font-black text-rose-100 mt-0.5">
                                   مقفلة حتى حل أخرى
                                 </span>
                               )}
 
                               {isSelected && (
-                                <span className="absolute -top-2 right-2 bg-amber-300 text-slate-950 text-[9px] font-black px-1.5 py-0.2 rounded-full shadow flex items-center gap-0.5">
+                                <span className="absolute top-1 right-1.5 bg-amber-300 text-slate-950 text-[9px] font-black px-1.5 py-0.2 rounded-full shadow flex items-center gap-0.5 z-10">
                                   <Hammer className="w-2.5 h-2.5" />
                                   <span>مختارة</span>
                                 </span>
@@ -685,6 +743,21 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                   );
                 })}
               </div>
+
+              {/* حطام الطوب المتناثر عند الكسر */}
+              <AnimatePresence>
+                {debris.map(piece => (
+                  <motion.span
+                    key={piece.id}
+                    initial={{ x: 0, y: 0, rotate: 0, opacity: 1, scale: 1 }}
+                    animate={{ x: piece.dx, y: piece.dy, rotate: piece.rot, opacity: 0, scale: 0.45 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.55, ease: 'easeOut' }}
+                    style={{ left: `${piece.xPct}%`, top: `${piece.yPct}%` }}
+                    className={`absolute w-3.5 h-2.5 rounded-sm pointer-events-none z-35 shadow ${piece.bgClass}`}
+                  />
+                ))}
+              </AnimatePresence>
 
               {/* شظايا النقاط الطائرة فوق الطوبة عند كسرها */}
               <AnimatePresence>
@@ -708,11 +781,11 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
               </AnimatePresence>
             </div>
 
-            {/* شريط الإجابة المخصص أسفل الجدار — لا يغطي أي طوبة أو مسألة أبداً */}
-            <div className="bg-slate-900 border-2 border-violet-500/40 rounded-2xl p-2.5 sm:p-3 shadow-xl shrink-0">
+            {/* شريط الإجابة المدمج أسفل الجدار — لا يغطي أي طوبة أو مسألة أبداً */}
+            <div className="bg-slate-900 border-2 border-violet-500/40 rounded-2xl p-2 shadow-xl shrink-0">
               {activeBrick ? (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2.5 bg-slate-950 px-3.5 py-2 rounded-xl border border-slate-800 shrink-0">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 shrink-0">
                     <span className="text-[11px] font-black text-amber-400">الطوبة المختارة:</span>
                     <span dir="ltr" className="text-xl sm:text-2xl font-black font-mono text-white tracking-wider">
                       {activeBrick.question.text} = ؟
@@ -725,7 +798,7 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                         key={oIdx}
                         type="button"
                         onClick={() => handleAnswerBrick(activeBrick, opt)}
-                        className="py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-white border-2 border-slate-600 hover:border-amber-200 font-mono font-black text-lg sm:text-2xl transition-all active:scale-95 cursor-pointer shadow"
+                        className="py-2 sm:py-2.5 rounded-xl bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-white border-2 border-slate-600 hover:border-amber-200 font-mono font-black text-lg sm:text-2xl transition-all active:scale-95 cursor-pointer shadow"
                       >
                         {toHindi(opt)}
                       </button>
@@ -733,7 +806,7 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="py-2 text-center text-xs sm:text-sm font-black text-slate-300">
+                <div className="py-1.5 text-center text-xs sm:text-sm font-black text-slate-300">
                   اضغط على أي طوبة سليمة من الجدار لإظهار خياراتها هنا وتدميرها!
                 </div>
               )}

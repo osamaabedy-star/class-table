@@ -126,6 +126,29 @@ class SoundEffectsManager {
     this.playCorrect();
   }
 
+  // Countdown beep (3, 2, 1) and high Go! tone
+  playCountdownBeep(isGo: boolean = false) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = isGo ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(isGo ? 880 : 440, ctx.currentTime);
+      if (isGo) {
+        osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.16);
+      }
+      gain.gain.setValueAtTime(isGo ? 0.22 : 0.14, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (isGo ? 0.28 : 0.14));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (isGo ? 0.3 : 0.15));
+    } catch {
+      // ignore
+    }
+  }
+
   // Play Arabic spoken praise using SpeechSynthesis with single clear words
   playPraiseVoice(isCorrect: boolean = true) {
     if (!isCorrect || !this.enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
