@@ -243,9 +243,9 @@ export const TugOfWarGame: React.FC<TugOfWarGameProps> = ({
 
   const buildQuestions = useCallback((): TugQuestion[] => {
     if (mathTrack === 'add_sub') {
-      return generateAddSubQuestions(addSubConfig, 70, 4);
+      return generateAddSubQuestions(addSubConfig, 280, 4);
     }
-    return generateMulDivQuestions(selectedTables, opMode, 70, 4, 12);
+    return generateMulDivQuestions(selectedTables, opMode, 280, 4);
   }, [mathTrack, addSubConfig, selectedTables, opMode]);
 
   const finishMatch = useCallback(

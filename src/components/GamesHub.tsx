@@ -34,6 +34,7 @@ import { PenaltyKickGame } from './PenaltyKickGame';
 import { FrogHopGame } from './FrogHopGame';
 import { TugOfWarGame } from './TugOfWarGame';
 import { BrickBreakerGame } from './BrickBreakerGame';
+import { RobloxObbyGame } from './RobloxObbyGame';
 
 import stageCarRaceImg from '../assets/images/stage_car_race_art_1796542189091.jpg';
 import stageDuckHuntImg from '../assets/images/stage_duck_hunt_art_1796542189612.jpg';
@@ -42,6 +43,7 @@ import stagePenaltyKickImg from '../assets/images/stage_penalty_kick_art_1796542
 import stageFrogHopImg from '../assets/images/stage_frog_hop_art_1796667189921.jpg';
 import stageTugWarImg from '../assets/images/stage_tug_war_art_1796667190344.jpg';
 import stageBrickBreakerImg from '../assets/images/stage_brick_breaker_art_1796667190398.jpg';
+import stageRobloxObbyImg from '../assets/images/stage_roblox_obby_art_1796828393386.jpg';
 
 export type StageId =
   | 'car_race'
@@ -50,7 +52,8 @@ export type StageId =
   | 'penalty_kick'
   | 'frog_hop'
   | 'tug_war'
-  | 'brick_breaker';
+  | 'brick_breaker'
+  | 'roblox_obby';
 
 interface GamesHubProps {
   onBack: () => void;
@@ -162,6 +165,18 @@ const STAGES: Array<{
     accentBorder: 'border-violet-500/40 hover:border-violet-400',
     btnClass: 'bg-violet-500 hover:bg-violet-400 text-white',
     fallbackGradient: 'from-violet-900/70 to-slate-950'
+  },
+  {
+    id: 'roblox_obby',
+    stageNum: 8,
+    title: 'كنوز روبلوكس',
+    modeSupport: 'both',
+    descMulDiv: 'تمشَّ في العالم وافتح الصناديق لحل مسائل الضرب والقسمة.',
+    descAddSub: 'استكشف المناطق وافتح الكنوز بحل مسائل الجمع والطرح.',
+    image: stageRobloxObbyImg,
+    accentBorder: 'border-sky-400/50 hover:border-sky-300',
+    btnClass: 'bg-sky-400 hover:bg-sky-300 text-slate-950',
+    fallbackGradient: 'from-sky-900/70 to-slate-950'
   }
 ];
 
@@ -172,7 +187,8 @@ const DEFAULT_STAGE_PROGRESS: Record<StageId, StageProgress> = {
   penalty_kick: { completed: false, stars: 0 },
   frog_hop: { completed: false, stars: 0 },
   tug_war: { completed: false, stars: 0 },
-  brick_breaker: { completed: false, stars: 0 }
+  brick_breaker: { completed: false, stars: 0 },
+  roblox_obby: { completed: false, stars: 0 }
 };
 
 type TrackProgressMap = Record<MathTrack, Record<StageId, StageProgress>>;
@@ -346,6 +362,18 @@ export const GamesHub: React.FC<GamesHubProps> = ({
         stageNumber={7}
         initialTrack={activeTrack}
         onStageComplete={stars => updateStageProgress('brick_breaker', stars)}
+        onNextStage={() => setActiveStage('roblox_obby')}
+      />
+    );
+  }
+  if (activeStage === 'roblox_obby') {
+    return (
+      <RobloxObbyGame
+        onBack={() => setActiveStage(null)}
+        backLabel="المراحل"
+        stageNumber={8}
+        initialTrack={activeTrack}
+        onStageComplete={stars => updateStageProgress('roblox_obby', stars)}
       />
     );
   }

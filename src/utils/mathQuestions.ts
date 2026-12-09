@@ -273,23 +273,199 @@ export function generateSingleAddSubQuestion(
   };
 }
 
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * استهلاك جميع العناصر الفريدة أولاً قبل السماح بأي تكرار،
+ * مع مراعاة عدم تكرار آخر عنصر من دورة سابقة كأول عنصر في الدورة التالية.
+ */
+function pickExhaustiveSequence<T>(
+  uniqueItems: T[],
+  count: number,
+  getKey: (item: T) => string,
+  excludeKeys?: string[]
+): T[] {
+  if (uniqueItems.length === 0 || count <= 0) return [];
+
+  const chosen: T[] = [];
+  const excluded = new Set(excludeKeys || []);
+
+  if (excluded.size > 0) {
+    const unusedInCurrentCycle = shuffleArray(
+      uniqueItems.filter(item => !excluded.has(getKey(item)))
+    );
+    for (const item of unusedInCurrentCycle) {
+      chosen.push(item);
+      if (chosen.length >= count) return chosen;
+    }
+  }
+
+  while (chosen.length < count) {
+    const batch = shuffleArray(uniqueItems);
+    if (chosen.length > 0 && batch.length > 1) {
+      const lastKey = getKey(chosen[chosen.length - 1]);
+      if (getKey(batch[0]) === lastKey) {
+        [batch[0], batch[batch.length - 1]] = [batch[batch.length - 1], batch[0]];
+      }
+    }
+    for (const item of batch) {
+      chosen.push(item);
+      if (chosen.length >= count) break;
+    }
+  }
+
+  return chosen;
+}
+
+export function resolveMaxFactor(selectedTables: number[]): number {
+  if (selectedTables.includes(12)) return 12;
+  if (selectedTables.includes(11)) return 11;
+  return 10;
+}
+
+function buildExhaustiveAddSubPool(
+  config: AddSubConfig,
+  optionsCount: number
+): GeneratedMathQuestion[] | null {
+  const { opMode, firstDigits, secondDigits, regroup } = config;
+  // نُعدّ القائمة الشاملة الكاملة عندما يكون فضاء الحالات صغيراً أو متوسطاً (<= 900 زوج لكل عملية)
+  if (firstDigits > 2 || secondDigits > 2) return null;
+  if (firstDigits === 2 && secondDigits === 2) return null;
+
+  const ops: Array<'+' | '−'> =
+    opMode === 'add' ? ['+'] : opMode === 'sub' ? ['−'] : ['+', '−'];
+
+  const pool: GeneratedMathQuestion[] = [];
+  const seen = new Set<string>();
+
+  for (const op of ops) {
+    if (op === '+') {
+      const aMin = minForDigits(firstDigits);
+      const aMax = maxForDigits(firstDigits);
+      const bMin = minForDigits(secondDigits);
+      const bMax = maxForDigits(secondDigits);
+      const isSmall = firstDigits === 1 && secondDigits === 1;
+
+      for (let a = aMin; a <= aMax; a++) {
+        for (let b = bMin; b <= bMax; b++) {
+          const carry = hasAdditionCarry(a, b);
+          if (regroup === 'no_regroup' && carry) continue;
+          if (regroup === 'with_regroup' && !carry) continue;
+          const key = `${a}+${b}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const answer = a + b;
+          pool.push({
+            a,
+            b,
+            op: '+',
+            answer,
+            text: `${toHindi(a)} + ${toHindi(b)}`,
+            options: buildAddSubOptions(answer, optionsCount, isSmall)
+          });
+        }
+      }
+    } else {
+      const highD = Math.max(firstDigits, secondDigits) as 1 | 2;
+      const lowD = Math.min(firstDigits, secondDigits) as 1 | 2;
+      const isSmall = highD === 1 && lowD === 1;
+
+      if (regroup === 'with_regroup' && highD === 1 && lowD === 1) {
+        for (let a = 11; a <= 18; a++) {
+          const onesA = a % 10;
+          for (let b = onesA + 1; b <= 9; b++) {
+            const key = `${a}−${b}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const answer = a - b;
+            pool.push({
+              a,
+              b,
+              op: '−',
+              answer,
+              text: `${toHindi(a)} − ${toHindi(b)}`,
+              options: buildAddSubOptions(answer, optionsCount, true)
+            });
+          }
+        }
+      } else {
+        const aMin = Math.max(2, minForDigits(highD));
+        const aMax = maxForDigits(highD);
+        const bMin = minForDigits(lowD);
+        const bMax = maxForDigits(lowD);
+
+        for (let a = aMin; a <= aMax; a++) {
+          const maxB = Math.min(a - 1, bMax);
+          for (let b = bMin; b <= maxB; b++) {
+            const borrow = hasSubtractionBorrow(a, b);
+            if (regroup === 'no_regroup' && borrow) continue;
+            if (regroup === 'with_regroup' && !borrow) continue;
+            const key = `${a}−${b}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const answer = a - b;
+            pool.push({
+              a,
+              b,
+              op: '−',
+              answer,
+              text: `${toHindi(a)} − ${toHindi(b)}`,
+              options: buildAddSubOptions(answer, optionsCount, isSmall)
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return pool.length > 0 ? pool : null;
+}
+
 export function generateAddSubQuestions(
   config: AddSubConfig,
   count: number,
-  optionsCount: number = 4
+  optionsCount: number = 4,
+  excludeKeys?: string[]
 ): GeneratedMathQuestion[] {
-  const list: GeneratedMathQuestion[] = [];
-  const seen = new Set<string>();
-  let guard = 0;
+  const exhaustivePool = buildExhaustiveAddSubPool(config, optionsCount);
+  if (exhaustivePool) {
+    return pickExhaustiveSequence(
+      exhaustivePool,
+      count,
+      q => `${q.a}${q.op}${q.b}`,
+      excludeKeys
+    );
+  }
 
-  while (list.length < count && guard < count * 8) {
+  const list: GeneratedMathQuestion[] = [];
+  const seen = new Set<string>(excludeKeys || []);
+  let guard = 0;
+  const maxAttempts = Math.max(count * 80, 600);
+
+  while (list.length < count && guard < maxAttempts) {
     guard++;
     const q = generateSingleAddSubQuestion(config, optionsCount);
     const key = `${q.a}${q.op}${q.b}`;
-    if (!seen.has(key) || guard > count * 4) {
+    if (!seen.has(key)) {
       seen.add(key);
       list.push(q);
     }
+  }
+
+  // إذا طُلب عدد أكبر من جميع المسائل الفريدة الممكنة، نكرر من المجموعة الكاملة بعد استنفادها
+  if (list.length < count && list.length > 0) {
+    return pickExhaustiveSequence(list, count, q => `${q.a}${q.op}${q.b}`);
+  }
+
+  while (list.length < count) {
+    list.push(generateSingleAddSubQuestion(config, optionsCount));
   }
 
   return list;
@@ -300,38 +476,47 @@ export function generateMulDivQuestions(
   opMode: MulDivOpMode,
   count: number,
   optionsCount: number = 4,
-  maxFactor: number = 12
+  maxFactorCap?: number,
+  excludeKeys?: string[]
 ): GeneratedMathQuestion[] {
-  const valid = selectedTables.length > 0 ? selectedTables : [2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const pool: Array<{ a: number; b: number; op: '×' | '÷'; answer: number }> = [];
+  const valid =
+    selectedTables.length > 0
+      ? Array.from(new Set(selectedTables))
+      : [2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+  const tablesMaxFactor = resolveMaxFactor(valid);
+  const effectiveMaxFactor =
+    maxFactorCap !== undefined ? Math.min(maxFactorCap, tablesMaxFactor) : tablesMaxFactor;
+
+  const rawPool: Array<{ a: number; b: number; op: '×' | '÷'; answer: number }> = [];
+  const seenKeys = new Set<string>();
 
   for (const table of valid) {
-    for (let f = 1; f <= maxFactor; f++) {
+    for (let f = 1; f <= effectiveMaxFactor; f++) {
       if (opMode === 'multi' || opMode === 'mixed') {
-        pool.push({ a: table, b: f, op: '×', answer: table * f });
+        const key = `${table}×${f}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          rawPool.push({ a: table, b: f, op: '×', answer: table * f });
+        }
       }
       if (opMode === 'divi' || opMode === 'mixed') {
-        pool.push({ a: table * f, b: table, op: '÷', answer: f });
+        const product = table * f;
+        const key = `${product}÷${table}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          rawPool.push({ a: product, b: table, op: '÷', answer: f });
+        }
       }
     }
   }
 
-  const shuffle = <T,>(arr: T[]): T[] => {
-    const copy = [...arr];
-    for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-  };
-
-  const chosen: Array<{ a: number; b: number; op: '×' | '÷'; answer: number }> = [];
-  while (chosen.length < count) {
-    for (const item of shuffle(pool)) {
-      chosen.push(item);
-      if (chosen.length >= count) break;
-    }
-  }
+  const chosen = pickExhaustiveSequence(
+    rawPool,
+    count,
+    item => `${item.a}${item.op}${item.b}`,
+    excludeKeys
+  );
 
   return chosen.map(item => {
     const opts = new Set<number>([item.answer]);

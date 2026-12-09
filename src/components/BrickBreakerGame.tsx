@@ -198,7 +198,7 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
       if (mathTrack === 'add_sub') {
         return generateAddSubQuestions(addSubConfig, count, 4);
       }
-      return generateMulDivQuestions(selectedTables, opMode, count, 4, 12);
+      return generateMulDivQuestions(selectedTables, opMode, count, 4);
     },
     [mathTrack, addSubConfig, selectedTables, opMode]
   );

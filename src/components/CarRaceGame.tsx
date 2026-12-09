@@ -476,12 +476,12 @@ export const CarRaceGame: React.FC<CarRaceGameProps> = ({
   // بناء بنك أسئلة مستقل غير متكرر مع خيارات ذكية
   const buildPlayerQuestions = useCallback(
     (count: number): RaceQuestion[] => {
-      const targetLen = Math.max(count + 20, 60);
+      const targetLen = Math.max(count + 30, 300);
       if (mathTrack === 'add_sub') {
         return generateAddSubQuestions(addSubConfig, targetLen, 4);
       }
-      const maxFactor = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 10 : 12;
-      return generateMulDivQuestions(selectedTables, mulDivOp, targetLen, 4, maxFactor);
+      const maxFactorCap = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 10 : undefined;
+      return generateMulDivQuestions(selectedTables, mulDivOp, targetLen, 4, maxFactorCap);
     },
     [mathTrack, addSubConfig, selectedTables, mulDivOp, difficulty]
   );

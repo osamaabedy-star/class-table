@@ -442,37 +442,55 @@ function generateRoomQuestions(
   count: number,
   mode: 'multi' | 'divi' | 'mixed'
 ): Question[] {
-  const validTables = tables.length > 0 ? tables : [2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const validTables = Array.from(
+    new Set(tables.length > 0 ? tables : [2, 3, 4, 5, 6, 7, 8, 9, 10])
+  );
+  const maxFactor = validTables.includes(12) ? 12 : validTables.includes(11) ? 11 : 10;
   const candidates: Array<{ a: number; b: number; operation: '×' | '÷'; answer: number }> = [];
+  const seenKeys = new Set<string>();
 
   for (const table of validTables) {
-    for (let factor = 1; factor <= 12; factor++) {
+    for (let factor = 1; factor <= maxFactor; factor++) {
       if (mode === 'multi' || mode === 'mixed') {
-        candidates.push({
-          a: table,
-          b: factor,
-          operation: '×',
-          answer: table * factor
-        });
+        const key = `${table}×${factor}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          candidates.push({
+            a: table,
+            b: factor,
+            operation: '×',
+            answer: table * factor
+          });
+        }
       }
       if (mode === 'divi' || mode === 'mixed') {
         const product = table * factor;
-        candidates.push({
-          a: product,
-          b: table,
-          operation: '÷',
-          answer: factor
-        });
+        const key = `${product}÷${table}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          candidates.push({
+            a: product,
+            b: table,
+            operation: '÷',
+            answer: factor
+          });
+        }
       }
     }
   }
 
-  // Support any question count without restrictions (cycles candidates if user requests more than available)
+  // Support any question count without restrictions (cycles candidates only after exhausting all unique items)
   const targetCount = Math.max(1, count || 10);
   const selectedCandidates: typeof candidates = [];
 
   while (selectedCandidates.length < targetCount && candidates.length > 0) {
     const pool = shuffle([...candidates]);
+    if (selectedCandidates.length > 0 && pool.length > 1) {
+      const prev = selectedCandidates[selectedCandidates.length - 1];
+      if (`${pool[0].a}${pool[0].operation}${pool[0].b}` === `${prev.a}${prev.operation}${prev.b}`) {
+        [pool[0], pool[pool.length - 1]] = [pool[pool.length - 1], pool[0]];
+      }
+    }
     for (const item of pool) {
       selectedCandidates.push(item);
       if (selectedCandidates.length >= targetCount) break;

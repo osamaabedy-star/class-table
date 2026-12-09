@@ -35,11 +35,11 @@ export const CompactTableSelector: React.FC<CompactTableSelectorProps> = ({
     selectedTables.length === 1 ? 'single' : 'multi'
   );
 
-  const allTables = Array.from({ length: 12 - minTable + 1 }, (_, i) => minTable + i);
+  const baseTables = Array.from({ length: 10 - minTable + 1 }, (_, i) => minTable + i);
+  const optionalTables = [11, 12];
   const coreTables = [2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const easyTables = allTables.filter(n => n <= 5);
+  const easyTables = baseTables.filter(n => n <= 5);
   const hardCoreTables = [6, 7, 8, 9, 10];
-  const advancedTables = allTables.filter(n => n >= 6);
 
   const handleModeSwitch = (mode: 'single' | 'multi') => {
     sounds.playTap();
@@ -75,7 +75,7 @@ export const CompactTableSelector: React.FC<CompactTableSelectorProps> = ({
       ? 'تلقائي (٢–١٠)'
       : sortedSelected.length === 1
       ? `جدول ${toHindi(sortedSelected[0])} فقط`
-      : sortedSelected.length === allTables.length
+      : isSameTables(sortedSelected, [...baseTables, ...optionalTables])
       ? `الكل (${toHindi(minTable)}–١٢)`
       : isContiguous(sortedSelected)
       ? `من ${toHindi(sortedSelected[0])} إلى ${toHindi(sortedSelected[sortedSelected.length - 1])}`
@@ -87,8 +87,7 @@ export const CompactTableSelector: React.FC<CompactTableSelectorProps> = ({
     { id: 'core', label: '٢–١٠', tables: coreTables, tone: 'amber' as const },
     { id: 'easy', label: `${toHindi(minTable)}–٥`, tables: easyTables, tone: 'cyan' as const },
     { id: 'hardCore', label: '٦–١٠', tables: hardCoreTables, tone: 'emerald' as const },
-    { id: 'advanced', label: '٦–١٢', tables: advancedTables, tone: 'violet' as const },
-    { id: 'all', label: 'الكل', tables: allTables, tone: 'indigo' as const }
+    { id: 'allBase', label: `الكل (${toHindi(minTable)}–١٠)`, tables: baseTables, tone: 'indigo' as const }
   ];
 
   return (
@@ -141,8 +140,6 @@ export const CompactTableSelector: React.FC<CompactTableSelectorProps> = ({
               ? 'bg-cyan-500 text-slate-950 border-cyan-300'
               : p.tone === 'emerald'
               ? 'bg-emerald-500 text-slate-950 border-emerald-300'
-              : p.tone === 'violet'
-              ? 'bg-violet-500 text-white border-violet-300'
               : 'bg-indigo-500 text-white border-indigo-300';
 
           return (
@@ -172,9 +169,9 @@ export const CompactTableSelector: React.FC<CompactTableSelectorProps> = ({
         )}
       </div>
 
-      {/* الصف الثالث: شبكة واضحة ومريحة للضغط (٦ أزرار بالصف) */}
-      <div className="grid grid-cols-6 gap-1.5">
-        {allTables.map(n => {
+      {/* الصف الثالث: شبكة الجداول الأساسية حتى ١٠ */}
+      <div className="grid grid-cols-5 gap-1.5">
+        {baseTables.map(n => {
           const active = selectedTables.includes(n);
           return (
             <button
@@ -191,6 +188,33 @@ export const CompactTableSelector: React.FC<CompactTableSelectorProps> = ({
             </button>
           );
         })}
+      </div>
+
+      {/* الصف الرابع: جداول ١١ و ١٢ اختيارية تماماً */}
+      <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-slate-800/70">
+        <span className="text-[10px] font-bold text-slate-400 whitespace-nowrap">
+          إضافة اختيارية:
+        </span>
+        <div className="grid grid-cols-2 gap-1.5 flex-1">
+          {optionalTables.map(n => {
+            const active = selectedTables.includes(n);
+            return (
+              <button
+                key={n}
+                type="button"
+                onClick={() => handleTableClick(n)}
+                className={`h-7 rounded-lg text-[11px] font-black border transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
+                  active
+                    ? 'bg-violet-500 text-white border-violet-300 shadow-sm'
+                    : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:text-white hover:border-violet-400/50'
+                }`}
+              >
+                <span>{active ? '✓' : '+'}</span>
+                <span className="font-mono">جدول {toHindi(n)}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

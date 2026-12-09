@@ -563,7 +563,9 @@ function detectGamesOnlyRoute(): {
       'tug-war': 'tug_war',
       'tug_war': 'tug_war',
       'brick-breaker': 'brick_breaker',
-      'brick_breaker': 'brick_breaker'
+      'brick_breaker': 'brick_breaker',
+      'roblox-obby': 'roblox_obby',
+      'roblox_obby': 'roblox_obby'
     };
 
     const isGamesPath = path === '/games' || path.startsWith('/games/');

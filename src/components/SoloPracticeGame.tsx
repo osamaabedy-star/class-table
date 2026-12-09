@@ -87,28 +87,41 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
 
   // بناء بنك أسئلة شامل غير متكرر حسب الجداول والعمليات وعدد الأسئلة المطلوب
   const buildQuestionList = (count: number): Question[] => {
-    const valid = selectedTables.length > 0 ? selectedTables : [2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const valid = Array.from(
+      new Set(selectedTables.length > 0 ? selectedTables : [2, 3, 4, 5, 6, 7, 8, 9, 10])
+    );
+    const maxFactor = valid.includes(12) ? 12 : valid.includes(11) ? 11 : 10;
     const basePool: Array<{ a: number; b: number; table: number; operation: '×' | '÷'; answer: number }> = [];
+    const seenKeys = new Set<string>();
 
     for (const table of valid) {
-      for (let factor = 1; factor <= 12; factor++) {
+      for (let factor = 1; factor <= maxFactor; factor++) {
         if (opMode === 'multi' || opMode === 'mixed') {
-          basePool.push({
-            a: table,
-            b: factor,
-            table,
-            operation: '×',
-            answer: table * factor
-          });
+          const key = `${table}×${factor}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            basePool.push({
+              a: table,
+              b: factor,
+              table,
+              operation: '×',
+              answer: table * factor
+            });
+          }
         }
         if (opMode === 'divi' || opMode === 'mixed') {
-          basePool.push({
-            a: table * factor,
-            b: table,
-            table,
-            operation: '÷',
-            answer: factor
-          });
+          const dividend = table * factor;
+          const key = `${dividend}÷${table}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            basePool.push({
+              a: dividend,
+              b: table,
+              table,
+              operation: '÷',
+              answer: factor
+            });
+          }
         }
       }
     }
@@ -123,8 +136,14 @@ export const SoloPracticeGame: React.FC<SoloPracticeGameProps> = ({ onBack, onOp
     };
 
     const selected: Array<{ a: number; b: number; table: number; operation: '×' | '÷'; answer: number }> = [];
-    while (selected.length < count) {
+    while (selected.length < count && basePool.length > 0) {
       const batch = shuffle(basePool);
+      if (selected.length > 0 && batch.length > 1) {
+        const prev = selected[selected.length - 1];
+        if (`${batch[0].a}${batch[0].operation}${batch[0].b}` === `${prev.a}${prev.operation}${prev.b}`) {
+          [batch[0], batch[batch.length - 1]] = [batch[batch.length - 1], batch[0]];
+        }
+      }
       for (const item of batch) {
         selected.push(item);
         if (selected.length >= count) break;

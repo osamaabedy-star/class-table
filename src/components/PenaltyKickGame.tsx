@@ -680,11 +680,11 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
   }, [soundOn]);
 
   const buildQuestions = useCallback(
-    (total: number): KickQuestion[] => {
+    (total: number, excludeKeys?: string[]): KickQuestion[] => {
       if (mathTrack === 'add_sub') {
-        return generateAddSubQuestions(addSubConfig, total, 4);
+        return generateAddSubQuestions(addSubConfig, total, 4, excludeKeys);
       }
-      return generateMulDivQuestions(selectedTables, opMode, total, 4, 12);
+      return generateMulDivQuestions(selectedTables, opMode, total, 4, undefined, excludeKeys);
     },
     [mathTrack, addSubConfig, selectedTables, opMode]
   );
@@ -820,8 +820,9 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
           kickDeadlineRef.current = now + shotLimitSec * 1000;
           setShotTimeLeftMs(shotLimitSec * 1000);
         } else if (playerMode === 'dual' && p1GoalsRef.current === p2GoalsRef.current) {
-          // تعادل! دخول تلقائي في "كورة لكورة" بدون رسالة مقاطعة
-          const extraPair = buildQuestions(2);
+          // تعادل! دخول تلقائي في "كورة لكورة" بدون رسالة مقاطعة مع منع تكرار الأسئلة السابقة
+          const usedKeys = questionsRef.current.map(q => `${q.a}${q.op}${q.b}`);
+          const extraPair = buildQuestions(2, usedKeys);
           const merged = [...questionsRef.current, ...extraPair];
           questionsRef.current = merged;
           setQuestions(merged);

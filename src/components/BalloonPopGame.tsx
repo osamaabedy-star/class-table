@@ -248,7 +248,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
       if (mathTrack === 'add_sub') {
         return generateAddSubQuestions(addSubConfig, count, 5);
       }
-      return generateMulDivQuestions(selectedTables, opMode, count, 5, 12);
+      return generateMulDivQuestions(selectedTables, opMode, count, 5);
     },
     [mathTrack, addSubConfig, selectedTables, opMode]
   );

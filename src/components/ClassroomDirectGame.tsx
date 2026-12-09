@@ -348,29 +348,41 @@ export const ClassroomDirectGame: React.FC<ClassroomDirectGameProps> = ({
 
   // إنشاء بنك الأسئلة الشامل دون تكرار لأي جدول أو مسألة
   const buildComprehensiveQuestionPool = (): Question[] => {
-    const valid = selectedTables.length > 0 ? selectedTables : [2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const valid = Array.from(
+      new Set(selectedTables.length > 0 ? selectedTables : [2, 3, 4, 5, 6, 7, 8, 9, 10])
+    );
+    const maxFactor = valid.includes(12) ? 12 : valid.includes(11) ? 11 : 10;
     const rawCandidates: Array<{ a: number; b: number; table: number; operation: '×' | '÷'; answer: number }> = [];
+    const seenKeys = new Set<string>();
 
     for (const table of valid) {
-      for (let factor = 1; factor <= 12; factor++) {
+      for (let factor = 1; factor <= maxFactor; factor++) {
         if (opMode === 'multi' || opMode === 'mixed') {
-          rawCandidates.push({
-            a: table,
-            b: factor,
-            table,
-            operation: '×',
-            answer: table * factor
-          });
+          const key = `${table}×${factor}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            rawCandidates.push({
+              a: table,
+              b: factor,
+              table,
+              operation: '×',
+              answer: table * factor
+            });
+          }
         }
         if (opMode === 'divi' || opMode === 'mixed') {
           const product = table * factor;
-          rawCandidates.push({
-            a: product,
-            b: table,
-            table,
-            operation: '÷',
-            answer: factor
-          });
+          const key = `${product}÷${table}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            rawCandidates.push({
+              a: product,
+              b: table,
+              table,
+              operation: '÷',
+              answer: factor
+            });
+          }
         }
       }
     }
@@ -439,7 +451,13 @@ export const ClassroomDirectGame: React.FC<ClassroomDirectGameProps> = ({
 
     // إذا انتهت كل الأسئلة في بنك الأسئلة بالكامل، نعيد خلط وإنشاء بنك جديد حتى لا تتكرر إلا عند استنفاد الكل
     if (pool.length === 0 || idx >= pool.length) {
+      const lastAsked = pool.length > 0 ? pool[pool.length - 1] : null;
       pool = buildComprehensiveQuestionPool();
+      if (lastAsked && pool.length > 1) {
+        if (`${pool[0].a}${pool[0].operation}${pool[0].b}` === `${lastAsked.a}${lastAsked.operation}${lastAsked.b}`) {
+          [pool[0], pool[pool.length - 1]] = [pool[pool.length - 1], pool[0]];
+        }
+      }
       idx = 0;
     }
 
