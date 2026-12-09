@@ -380,8 +380,8 @@ const GoldenBeachSvg: React.FC<{ highlighted: boolean }> = ({ highlighted }) => 
   </div>
 );
 
-// الضفدع التعبيري المتجه لليمين (نحو الأوراق والشاطئ)
-const CartoonFrogSvg: React.FC<{ pose: FrogPose }> = ({ pose }) => {
+// الضفدع التعبيري المرن المتجه لليمين (يتنفس ويتحرك بمرونة فوق الورقة ويمتد في القفزة)
+const CartoonFrogSvg: React.FC<{ pose: FrogPose; tiltDeg?: number }> = ({ pose, tiltDeg = 0 }) => {
   const isJumping = pose === 'jumping';
   const isSunk = pose === 'sunk';
   const isCelebrating = pose === 'celebrating';
@@ -394,19 +394,28 @@ const CartoonFrogSvg: React.FC<{ pose: FrogPose }> = ({ pose }) => {
       fill="none"
       animate={
         isJumping
-          ? { scale: [1, 1.24, 1.08], y: [0, -28, -4], rotate: [0, -10, 6] }
+          ? {
+              scaleX: [0.92, 1.22, 1.06],
+              scaleY: [1.08, 0.88, 1.04],
+              rotate: [tiltDeg - 12, tiltDeg, 6]
+            }
           : isSunk
-          ? { y: [0, 18], scale: [1, 0.78], opacity: [1, 0.35], rotate: [0, -14] }
+          ? { y: [0, 14], scale: [1, 0.82], opacity: [1, 0.35], rotate: [0, -18] }
           : isCelebrating
-          ? { y: [0, -14, 0, -10, 0], rotate: [0, -6, 6, 0] }
-          : { y: [0, -2.5, 0] }
+          ? { y: [0, -14, 0, -10, 0], rotate: [0, -8, 8, 0], scale: [1, 1.08, 1] }
+          : {
+              scaleX: [1, 1.05, 0.98, 1.03, 1],
+              scaleY: [1, 0.94, 1.03, 0.96, 1],
+              y: [0, 2, -1, 1, 0],
+              rotate: [-2.5, 2.5, -1.5, 2, -2.5]
+            }
       }
       transition={{
-        duration: isJumping ? 0.34 : isSunk ? 0.45 : isCelebrating ? 0.75 : 1.35,
+        duration: isJumping ? 0.34 : isSunk ? 0.45 : isCelebrating ? 0.72 : 1.7,
         repeat: pose === 'idle' || isCelebrating ? Infinity : 0,
         ease: 'easeInOut'
       }}
-      className="drop-shadow-[0_10px_12px_rgba(0,0,0,0.68)]"
+      className="drop-shadow-[0_10px_12px_rgba(0,0,0,0.68)] origin-bottom"
     >
       {/* الأرجل الخلفية الممدودة عند القفز */}
       {isJumping ? (
@@ -502,12 +511,19 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [pads, setPads] = useState<LilyPadTarget[]>([]);
 
-  // موضع القاعدة الحالية (صخرة البداية أو الورقة الحالية) وموضع الضفدع
+  // موضع القاعدة الحالية (صخرة البداية أو الورقة الحالية) وموضع الضفدع وقوس القفز المرن
   const [perchType, setPerchType] = useState<'rock' | 'pad' | 'beach'>('rock');
   const [perchState, setPerchState] = useState<'idle' | 'sunk'>('idle');
   const [perchPos, setPerchPos] = useState<{ x: number; y: number }>({ x: 16, y: 52 });
   const [frogPos, setFrogPos] = useState<{ x: number; y: number }>({ x: 16, y: 46 });
   const [frogPose, setFrogPose] = useState<FrogPose>('idle');
+  const [jumpArc, setJumpArc] = useState<{
+    fromX: number;
+    fromY: number;
+    toX: number;
+    toY: number;
+    tiltDeg: number;
+  } | null>(null);
 
   const [padTimeLeftMs, setPadTimeLeftMs] = useState<number>(PACE_LIMIT_MS.medium);
   const [score, setScore] = useState<number>(0);
@@ -614,6 +630,7 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
       setPerchPos({ x: 16, y: anchorY });
       setFrogPos({ x: 16, y: anchorY - 6 });
       setFrogPose('idle');
+      setJumpArc(null);
 
       setPads(
         q.options.map((val, i) => ({
@@ -769,9 +786,16 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
     const isRight = pad.isCorrect;
     const isLastQuestion = idx === list.length - 1;
 
-    // قفزة الضفدع نحو الورقة المختارة
+    // حساب قوس القفزة المرن وزاوية اتجاه الضفدع نحو الورقة المختارة
+    const startX = perchPos.x;
+    const startY = perchPos.y - 6;
+    const targetX = pad.x;
+    const targetY = pad.y - 6;
+    const tiltDeg = Math.max(-22, Math.min(22, (targetY - startY) * 0.42));
+    setJumpArc({ fromX: startX, fromY: startY, toX: targetX, toY: targetY, tiltDeg });
+
     setFrogPose('jumping');
-    setFrogPos({ x: pad.x, y: pad.y - 6 });
+    setFrogPos({ x: targetX, y: targetY });
     addRipple(perchPos.x, perchPos.y, 'cyan');
     playFrogJumpSound(soundOn);
 
@@ -789,6 +813,7 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
       scheduleTimeout(() => {
         addRipple(pad.x, pad.y, 'lime');
         setFrogPose('idle');
+        setJumpArc(null);
 
         correctCountRef.current += 1;
         streakRef.current += 1;
@@ -810,7 +835,7 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
             : 'قفزة متقنة! تظهر أوراق جديدة للأمام 🌿'
         });
         sounds.playCorrect();
-      }, 240);
+      }, 280);
 
       scheduleTimeout(() => {
         setPopups(prev => prev.filter(p => p.id !== popId));
@@ -819,12 +844,14 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
       if (isLastQuestion) {
         // مع آخر سؤال: يقفز الضفدع من الورقة الأخيرة إلى الشاطئ الذهبي مباشرة!
         scheduleTimeout(() => {
+          setJumpArc({ fromX: pad.x, fromY: pad.y - 6, toX: 87, toY: 49, tiltDeg: -10 });
           setFrogPose('jumping');
           setFrogPos({ x: 87, y: 49 });
           playFrogJumpSound(soundOn);
         }, 560);
 
         scheduleTimeout(() => {
+          setJumpArc(null);
           setPerchType('beach');
           setFrogPose('celebrating');
           setFeedback({
@@ -1183,7 +1210,7 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
                 <GoldenBeachSvg highlighted={isFinalQuestion} />
               </motion.div>
 
-              {/* نقطة ارتكاز الضفدع الحالية على اليسار: إما صخرة البداية أو الورقة التي قفز عليها */}
+              {/* نقطة ارتكاز الضفدع الحالية على اليسار: صخرة البداية أو الورقة المتحركة (والضفدع راكب فوقها ويتحرك معها تماماً!) */}
               {perchType === 'rock' && (
                 <motion.div
                   key="start-rock"
@@ -1196,32 +1223,59 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
                   <span className="-mt-3 px-2 py-0.5 rounded-lg bg-slate-950/85 border border-slate-700 text-[10px] font-black text-slate-200">
                     صخرة البداية
                   </span>
+                  {frogPose !== 'jumping' && frogPose !== 'celebrating' && !pads.some(p => p.state === 'landed' || p.state === 'sunk') && (
+                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-30">
+                      <CartoonFrogSvg pose={frogPose} />
+                    </div>
+                  )}
                 </motion.div>
               )}
 
               {perchType === 'pad' && (
                 <motion.div
                   key={`perch-pad-${currentIndex}`}
-                  initial={{ scale: 0.9, x: 90, opacity: 0.8 }}
+                  initial={{ scale: 0.92, x: 90, opacity: 0.85 }}
                   animate={
                     perchState === 'sunk'
-                      ? { scale: 0.68, y: 22, opacity: 0.25 }
+                      ? { scale: 0.68, y: 24, rotate: -10, opacity: 0.25 }
                       : buoyancyRatio < 0.35
-                      ? { x: [-2, 2, -2], y: [0, 3, 0], opacity: 1 }
-                      : { x: 0, y: [0, -3, 0], opacity: 1 }
+                      ? { x: [-3, 3, -3], y: [0, 5, 0], rotate: [-2.5, 2.5, -2.5], opacity: 1 }
+                      : { x: 0, y: [0, -5, 0], rotate: [-1.5, 1.5, -1.5], opacity: 1 }
                   }
                   transition={{
-                    duration: perchState === 'sunk' ? 0.4 : buoyancyRatio < 0.35 ? 0.22 : 1.8,
-                    repeat: perchState === 'sunk' ? 0 : Infinity
+                    duration: perchState === 'sunk' ? 0.4 : buoyancyRatio < 0.35 ? 0.24 : 2.1,
+                    repeat: perchState === 'sunk' ? 0 : Infinity,
+                    ease: 'easeInOut'
                   }}
                   style={{ left: `${perchPos.x}%`, top: `${perchPos.y}%` }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 z-15 pointer-events-none"
+                  className="absolute -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none"
                 >
-                  <LilyPadSvg
-                    state={perchState === 'sunk' ? 'sunk' : 'landed'}
-                    isCurrentPerch
-                    buoyancyRatio={buoyancyRatio}
-                  />
+                  <div className="relative flex items-center justify-center">
+                    <LilyPadSvg
+                      state={perchState === 'sunk' ? 'sunk' : 'landed'}
+                      isCurrentPerch
+                      buoyancyRatio={buoyancyRatio}
+                    />
+                    {/* الضفدع جالس فوق الورقة ويتحرك ويغطس معها بانسيابية تامة! */}
+                    {frogPose !== 'jumping' && frogPose !== 'celebrating' && !pads.some(p => p.state === 'landed' || p.state === 'sunk') && (
+                      <div className="absolute -top-6 left-1/2 -translate-x-1/2 z-30">
+                        <CartoonFrogSvg pose={frogPose} />
+                        {frogPose === 'sunk' && (
+                          <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 flex gap-1 pointer-events-none">
+                            {[-10, 0, 10].map((dx, i) => (
+                              <motion.span
+                                key={i}
+                                initial={{ y: 0, x: dx, opacity: 0.9, scale: 0.8 }}
+                                animate={{ y: -14, x: dx * 1.6, opacity: 0, scale: 1.2 }}
+                                transition={{ duration: 0.45 }}
+                                className="w-2 h-2 rounded-full bg-cyan-300"
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </motion.div>
               )}
 
@@ -1264,68 +1318,105 @@ export const FrogHopGame: React.FC<FrogHopGameProps> = ({
                 ))}
               </AnimatePresence>
 
-              {/* أوراق الزنبق الأربع الظاهرة أمام الضفدع */}
-              {pads.map((pad, i) => (
-                <motion.button
-                  key={pad.id}
-                  type="button"
-                  onClick={() => handleHopToPad(pad)}
-                  initial={{ scale: 0.25, opacity: 0 }}
+              {/* أوراق الزنبق الأربع الظاهرة أمام الضفدع (تتحرك مع الموج والهبوط، والضفدع يركب فوق الورقة عند الهبوط!) */}
+              {pads.map((pad, i) => {
+                const frogLandedHere =
+                  frogPose !== 'jumping' &&
+                  frogPose !== 'celebrating' &&
+                  (pad.state === 'landed' || pad.state === 'sunk');
+
+                return (
+                  <motion.button
+                    key={pad.id}
+                    type="button"
+                    onClick={() => handleHopToPad(pad)}
+                    initial={{ scale: 0.25, opacity: 0 }}
+                    animate={
+                      pad.state === 'sunk'
+                        ? { scale: 0.65, opacity: 0.25, y: 20, rotate: -10 }
+                        : pad.state === 'receding'
+                        ? { scale: 0.75, opacity: 0 }
+                        : pad.state === 'landed'
+                        ? { scale: [1.08, 0.95, 1.04], y: [0, 10, -2, 0], opacity: 1 }
+                        : { scale: 1, opacity: 1, y: [0, -5, 0], rotate: [-1.5, 1.5, -1.5] }
+                    }
+                    transition={{
+                      duration: pad.state === 'idle' ? 2.1 + i * 0.22 : 0.34,
+                      repeat: pad.state === 'idle' ? Infinity : 0,
+                      ease: 'easeInOut'
+                    }}
+                    style={{ left: `${pad.x}%`, top: `${pad.y}%` }}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer group focus:outline-none z-20"
+                  >
+                    <div className="relative flex items-center justify-center">
+                      <LilyPadSvg state={pad.state} buoyancyRatio={buoyancyRatio} />
+                      <span
+                        className={`absolute font-mono font-black text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)] ${
+                          pad.value >= 1000
+                            ? 'text-lg sm:text-xl'
+                            : pad.value >= 100
+                            ? 'text-xl sm:text-2xl'
+                            : 'text-2xl sm:text-3xl'
+                        }`}
+                      >
+                        {toHindi(pad.value)}
+                      </span>
+                      {frogLandedHere && (
+                        <div className="absolute -top-6 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+                          <CartoonFrogSvg pose={frogPose} />
+                        </div>
+                      )}
+                    </div>
+                  </motion.button>
+                );
+              })}
+
+              {/* الضفدع أثناء القفز المقوّس في الهواء أو الاحتفال على الشاطئ */}
+              {(frogPose === 'jumping' || frogPose === 'celebrating') && (
+                <motion.div
+                  initial={
+                    jumpArc
+                      ? { left: `${jumpArc.fromX}%`, top: `${jumpArc.fromY}%` }
+                      : { left: `${frogPos.x}%`, top: `${frogPos.y}%` }
+                  }
                   animate={
-                    pad.state === 'sunk'
-                      ? { scale: 0.62, opacity: 0.25, y: 18 }
-                      : pad.state === 'receding'
-                      ? { scale: 0.75, opacity: 0 }
-                      : pad.state === 'landed'
-                      ? { scale: 1.08, opacity: 1 }
-                      : { scale: 1, opacity: 1, y: [0, -4, 0] }
+                    jumpArc && frogPose === 'jumping'
+                      ? {
+                          left: [
+                            `${jumpArc.fromX}%`,
+                            `${(jumpArc.fromX + jumpArc.toX) / 2}%`,
+                            `${jumpArc.toX}%`
+                          ],
+                          top: [
+                            `${jumpArc.fromY}%`,
+                            `${Math.min(jumpArc.fromY, jumpArc.toY) - 18}%`,
+                            `${jumpArc.toY}%`
+                          ]
+                        }
+                      : { left: `${frogPos.x}%`, top: `${frogPos.y}%` }
                   }
                   transition={{
-                    duration: pad.state === 'idle' ? 2.1 + i * 0.22 : 0.28,
-                    repeat: pad.state === 'idle' ? Infinity : 0
+                    duration: frogPose === 'jumping' ? 0.34 : 0.4,
+                    ease: 'easeInOut'
                   }}
-                  style={{ left: `${pad.x}%`, top: `${pad.y}%` }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer group focus:outline-none z-20"
+                  className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-30"
                 >
-                  <div className="relative flex items-center justify-center">
-                    <LilyPadSvg state={pad.state} buoyancyRatio={buoyancyRatio} />
-                    <span
-                      className={`absolute font-mono font-black text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)] ${
-                        pad.value >= 1000
-                          ? 'text-lg sm:text-xl'
-                          : pad.value >= 100
-                          ? 'text-xl sm:text-2xl'
-                          : 'text-2xl sm:text-3xl'
-                      }`}
-                    >
-                      {toHindi(pad.value)}
-                    </span>
-                  </div>
-                </motion.button>
-              ))}
-
-              {/* الضفدع المتحرك بين الصخرة والأوراق وحتى الشاطئ */}
-              <motion.div
-                animate={{ left: `${frogPos.x}%`, top: `${frogPos.y}%` }}
-                transition={{ type: 'spring', stiffness: 210, damping: 18 }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-30"
-              >
-                <CartoonFrogSvg pose={frogPose} />
-                {/* رذاذ الماء عند القفز أو الغطس */}
-                {(frogPose === 'jumping' || frogPose === 'sunk') && (
-                  <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 flex gap-1 pointer-events-none">
-                    {[-10, 0, 10].map((dx, i) => (
-                      <motion.span
-                        key={i}
-                        initial={{ y: 0, x: dx, opacity: 0.9, scale: 0.8 }}
-                        animate={{ y: frogPose === 'sunk' ? -14 : 8, x: dx * 1.6, opacity: 0, scale: 1.2 }}
-                        transition={{ duration: 0.45 }}
-                        className="w-2 h-2 rounded-full bg-cyan-300"
-                      />
-                    ))}
-                  </div>
-                )}
-              </motion.div>
+                  <CartoonFrogSvg pose={frogPose} tiltDeg={jumpArc?.tiltDeg ?? 0} />
+                  {frogPose === 'jumping' && (
+                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 flex gap-1 pointer-events-none">
+                      {[-10, 0, 10].map((dx, i) => (
+                        <motion.span
+                          key={i}
+                          initial={{ y: 0, x: dx, opacity: 0.9, scale: 0.8 }}
+                          animate={{ y: 10, x: dx * 1.6, opacity: 0, scale: 1.2 }}
+                          transition={{ duration: 0.42 }}
+                          className="w-2 h-2 rounded-full bg-cyan-300"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              )}
 
               {/* نقاط طائرة عند القفز أو الغطس */}
               <AnimatePresence>

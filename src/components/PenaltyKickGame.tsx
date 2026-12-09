@@ -22,6 +22,7 @@ import {
   RotateCcw,
   Settings,
   Star,
+  Timer,
   Trophy,
   User,
   Users,
@@ -454,6 +455,146 @@ const StrikerBackView: React.FC<{
   );
 };
 
+// خلفية الملعب الواقعي ثلاثي الأبعاد مع المدرجات والكشافات والخطوط المنظورية واحتفال الهدف
+const RealisticStadiumPitch: React.FC<{
+  shotPhase: ShotPhase;
+  isRocket: boolean;
+}> = ({ shotPhase, isRocket }) => {
+  const isGoal = shotPhase === 'goal';
+
+  return (
+    <>
+      {/* سماء الليل والمدرجات العلوية */}
+      <div className="absolute inset-x-0 top-0 h-[44%] bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950/90 pointer-events-none" />
+
+      {/* أبراج الإضاءة والكشافات المنبعثة */}
+      <div
+        className={`absolute -top-8 left-[6%] w-44 h-48 rotate-12 blur-2xl pointer-events-none transition-opacity duration-300 ${
+          isGoal ? 'bg-amber-300/35 opacity-100' : 'bg-sky-200/18 opacity-80'
+        }`}
+      />
+      <div
+        className={`absolute -top-8 right-[6%] w-44 h-48 -rotate-12 blur-2xl pointer-events-none transition-opacity duration-300 ${
+          isGoal ? 'bg-emerald-300/35 opacity-100' : 'bg-amber-200/18 opacity-80'
+        }`}
+      />
+
+      {/* SVG للمدرجات والجماهير وخطوط الملعب المنظورية الحقيقية */}
+      <svg
+        viewBox="0 0 800 440"
+        preserveAspectRatio="none"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+      >
+        <defs>
+          <linearGradient id="turfGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#065f46" />
+            <stop offset="45%" stopColor="#059669" />
+            <stop offset="100%" stopColor="#047857" />
+          </linearGradient>
+          <linearGradient id="standGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#0f172a" />
+            <stop offset="100%" stopColor="#1e293b" />
+          </linearGradient>
+        </defs>
+
+        {/* مدرجات المشجعين */}
+        <path d="M0 0 H800 V155 L745 178 H55 L0 155 Z" fill="url(#standGrad)" />
+        {/* صفوف المقاعد المتدرجة */}
+        <line x1="0" y1="44" x2="800" y2="44" stroke="rgba(148,163,184,0.16)" strokeWidth="2" />
+        <line x1="0" y1="84" x2="800" y2="84" stroke="rgba(148,163,184,0.18)" strokeWidth="2" />
+        <line x1="0" y1="124" x2="800" y2="124" stroke="rgba(148,163,184,0.22)" strokeWidth="2" />
+
+        {/* لوحات الملعب المضيئة على خط التماس */}
+        <rect
+          x="35"
+          y="156"
+          width="730"
+          height="20"
+          rx="3"
+          fill={isGoal ? '#f59e0b' : '#0f172a'}
+          stroke={isGoal ? '#fef08a' : '#334155'}
+          strokeWidth="2"
+        />
+        <text
+          x="400"
+          y="170"
+          textAnchor="middle"
+          fill={isGoal ? '#0f172a' : '#34d399'}
+          fontSize="11"
+          fontWeight="900"
+          fontFamily="Tajawal, sans-serif"
+        >
+          {isGoal
+            ? '★ GOOOAAAL! قووووول رائع! ★'
+            : '★ بطولة الحساب الذهني · ركلات الترجيح ★'}
+        </text>
+
+        {/* أرضية العشب المنظورية */}
+        <rect x="0" y="176" width="800" height="264" fill="url(#turfGrad)" />
+
+        {/* شرائح العشب المخططة بالمنظور */}
+        <polygon points="80,176 200,176 110,440 -40,440" fill="rgba(16,185,129,0.22)" />
+        <polygon points="320,176 480,176 505,440 295,440" fill="rgba(16,185,129,0.22)" />
+        <polygon points="600,176 720,176 840,440 690,440" fill="rgba(16,185,129,0.22)" />
+
+        {/* خطوط منطقة الجزاء المنظورية الحقيقية */}
+        <line x1="0" y1="178" x2="800" y2="178" stroke="rgba(255,255,255,0.68)" strokeWidth="3" />
+        {/* منطقة الـ 18 ياردة */}
+        <polygon
+          points="155,178 645,178 730,360 70,360"
+          fill="none"
+          stroke="rgba(255,255,255,0.62)"
+          strokeWidth="3"
+        />
+        {/* منطقة الـ 6 ياردات */}
+        <polygon
+          points="265,178 535,178 565,244 235,244"
+          fill="none"
+          stroke="rgba(255,255,255,0.52)"
+          strokeWidth="2.5"
+        />
+        {/* قوس منطقة الجزاء */}
+        <path
+          d="M 325 360 Q 400 412 475 360"
+          fill="none"
+          stroke="rgba(255,255,255,0.55)"
+          strokeWidth="2.5"
+        />
+      </svg>
+
+      {/* جماهير تتحرك وتومض في المدرجات عند تسجيل الهدف */}
+      <motion.div
+        animate={isGoal ? { opacity: [0.45, 0.95, 0.55], y: [0, -3, 0] } : { opacity: 0.4, y: 0 }}
+        transition={{ duration: 0.35, repeat: isGoal ? Infinity : 0 }}
+        className="absolute inset-x-0 top-1 h-[32%] pointer-events-none"
+        style={{
+          backgroundImage: isGoal
+            ? 'radial-gradient(2.5px 2.5px at 14px 10px, #fde047, transparent), radial-gradient(2.5px 2.5px at 34px 20px, #34d399, transparent), radial-gradient(2px 2px at 52px 12px, #ffffff, transparent)'
+            : 'radial-gradient(2px 2px at 16px 12px, rgba(255,255,255,0.5), transparent), radial-gradient(2px 2px at 38px 22px, rgba(251,191,36,0.42), transparent)',
+          backgroundSize: '58px 30px'
+        }}
+      />
+
+      {/* وهج احتفالي ذهبي عند تسجيل هدف أو تسديدة صاروخية */}
+      <AnimatePresence>
+        {isGoal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0.15, 0.45, 0.2] }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5, repeat: Infinity }}
+            className={`absolute inset-0 pointer-events-none ${
+              isRocket
+                ? 'bg-[radial-gradient(circle_at_center,_rgba(251,191,36,0.34),transparent_68%)]'
+                : 'bg-[radial-gradient(circle_at_center,_rgba(16,185,129,0.28),transparent_68%)]'
+            }`}
+          />
+        )}
+      </AnimatePresence>
+    </>
+  );
+};
+
 export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
   onBack,
   backLabel = 'خريطة المراحل',
@@ -491,6 +632,8 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
   const [selectedTables, setSelectedTables] = useState<number[]>([2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const [addSubConfig, setAddSubConfig] = useState<AddSubConfig>(DEFAULT_ADD_SUB_CONFIG);
   const [shotsPerPlayer, setShotsPerPlayer] = useState<number>(5);
+  const [shotLimitSec, setShotLimitSec] = useState<number>(10);
+  const [shotTimeLeftMs, setShotTimeLeftMs] = useState<number>(10000);
   const [p1Name, setP1Name] = useState<string>('١');
   const [p2Name, setP2Name] = useState<string>('٢');
 
@@ -511,6 +654,26 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
   const [isTiebreaker, setIsTiebreaker] = useState<boolean>(false);
 
   const questionStartRef = useRef<number>(Date.now());
+  const kickDeadlineRef = useRef<number>(Date.now() + 10000);
+  const questionsRef = useRef<KickQuestion[]>([]);
+  const p1GoalsRef = useRef<number>(0);
+  const p2GoalsRef = useRef<number>(0);
+  const timeoutsRef = useRef<number[]>([]);
+
+  const scheduleTimeout = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timeoutsRef.current.push(id);
+    return id;
+  }, []);
+
+  const clearAllTimeouts = useCallback(() => {
+    timeoutsRef.current.forEach(id => clearTimeout(id));
+    timeoutsRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    return () => clearAllTimeouts();
+  }, [clearAllTimeouts]);
 
   useEffect(() => {
     sounds.enabled = soundOn;
@@ -527,12 +690,17 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
   );
 
   const startGame = (tiebreakerMode: boolean = false) => {
+    clearAllTimeouts();
     sounds.playTap();
     playKickAndGoalAudio('whistle', soundOn);
     const roundsCount = tiebreakerMode ? 2 : playerMode === 'dual' ? shotsPerPlayer * 2 : shotsPerPlayer;
-    setQuestions(buildQuestions(roundsCount));
+    const initialList = buildQuestions(roundsCount);
+    questionsRef.current = initialList;
+    setQuestions(initialList);
     setTurnIndex(0);
     if (!tiebreakerMode) {
+      p1GoalsRef.current = 0;
+      p2GoalsRef.current = 0;
       setP1Goals(0);
       setP2Goals(0);
       setP1History([]);
@@ -544,7 +712,10 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
     setShotPhase('idle');
     setFeedback(null);
     setIsLocked(false);
-    questionStartRef.current = Date.now();
+    const now = Date.now();
+    questionStartRef.current = now;
+    kickDeadlineRef.current = now + shotLimitSec * 1000;
+    setShotTimeLeftMs(shotLimitSec * 1000);
     setPhase('playing');
   };
 
@@ -554,114 +725,160 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
     (currentSide === 'p1' ? p1Name : p2Name).trim() || (currentSide === 'p1' ? '١' : '٢');
   const currentQ = questions[turnIndex];
 
-  const handleShoot = (numericAns: number) => {
-    if (phase !== 'playing' || isLocked || !currentQ) return;
-    setIsLocked(true);
+  const handleShoot = useCallback(
+    (numericAns: number | null, isTimeout = false) => {
+      if (phase !== 'playing' || isLocked || !currentQ) return;
+      setIsLocked(true);
 
-    const responseSec = (Date.now() - questionStartRef.current) / 1000;
-    const isGoal = numericAns === currentQ.answer;
-    const isRocket = isGoal && responseSec <= 2.8;
+      const responseSec = (Date.now() - questionStartRef.current) / 1000;
+      const isGoal = !isTimeout && numericAns !== null && numericAns === currentQ.answer;
+      const isRocket = isGoal && responseSec <= 2.8;
 
-    const goalCorners: ShotCorner[] = isRocket
-      ? ['top-left', 'top-right']
-      : ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
-    const saveCorners: ShotCorner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'center'];
+      const goalCorners: ShotCorner[] = isRocket
+        ? ['top-left', 'top-right']
+        : ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+      const saveCorners: ShotCorner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'center'];
 
-    const chosenCorner = isGoal
-      ? goalCorners[Math.floor(Math.random() * goalCorners.length)]
-      : saveCorners[Math.floor(Math.random() * saveCorners.length)];
+      const chosenCorner = isGoal
+        ? goalCorners[Math.floor(Math.random() * goalCorners.length)]
+        : saveCorners[Math.floor(Math.random() * saveCorners.length)];
 
-    setShotCorner(chosenCorner);
-    setIsRocketShot(isRocket);
-    setShotPhase('kicking');
-    playKickAndGoalAudio('kick', soundOn);
+      setShotCorner(chosenCorner);
+      setIsRocketShot(isRocket);
+      setShotPhase('kicking');
+      playKickAndGoalAudio('kick', soundOn);
 
-    let nextP1 = p1Goals;
-    let nextP2 = p2Goals;
-
-    if (currentSide === 'p1') {
-      setP1History(prev => [...prev, isGoal ? 'goal' : 'miss']);
-      if (isGoal) {
-        nextP1 = p1Goals + 1;
-        setP1Goals(nextP1);
-      }
-    } else {
-      setP2History(prev => [...prev, isGoal ? 'goal' : 'miss']);
-      if (isGoal) {
-        nextP2 = p2Goals + 1;
-        setP2Goals(nextP2);
-      }
-    }
-
-    if (!isGoal) {
-      setMistakes(prev => [
-        ...prev,
-        {
-          player: activePlayerName,
-          question: currentQ.text,
-          correctAnswer: currentQ.answer
+      if (currentSide === 'p1') {
+        setP1History(prev => [...prev, isGoal ? 'goal' : 'miss']);
+        if (isGoal) {
+          p1GoalsRef.current += 1;
+          setP1Goals(p1GoalsRef.current);
         }
-      ]);
-    }
-
-    setTypedInput('');
-
-    // المرحلة ١: تنفيذ الركلة -> دخول الكرة داخل المرمى أو ارتماء الحارس لصدها
-    setTimeout(() => {
-      if (isGoal) {
-        setShotPhase('goal');
-        sounds.playCorrect();
-        playKickAndGoalAudio('goal', soundOn);
-        setFeedback({
-          isGoal: true,
-          title: isRocket ? 'قووول صاروخي في الزاوية! ⚡⚽' : 'هدف رائع داخل الشباك! ⚽🎉',
-          subtitle: `${activePlayerName} يحتفل بالهدف (${currentQ.text} = ${toHindi(currentQ.answer)})`
-        });
-        confetti({
-          particleCount: isRocket ? 105 : 70,
-          spread: 75,
-          origin: { y: 0.42 },
-          colors: ['#fbbf24', '#10b981', '#38bdf8', '#ffffff']
-        });
       } else {
-        setShotPhase('saving');
-        sounds.playWrong();
-        playKickAndGoalAudio('save', soundOn);
-        setFeedback({
-          isGoal: false,
-          title: 'تصدى لها الحارس ببراعة! 🧤',
-          subtitle: `الإجابة الصحيحة: ${currentQ.text} = ${toHindi(currentQ.answer)}`
-        });
-        // ارتداد الكرة للخارج بعد ملامسة قفازات الحارس
-        setTimeout(() => {
-          setShotPhase('rebound');
-        }, 320);
-      }
-    }, 220);
-
-    // الانتظار للاستمتاع باحتفال اللاعب ثم بدء الركلة التالية
-    setTimeout(() => {
-      const nextTurn = turnIndex + 1;
-      if (nextTurn < questions.length) {
-        setTurnIndex(nextTurn);
-        setShotPhase('idle');
-        setFeedback(null);
-        setIsLocked(false);
-        questionStartRef.current = Date.now();
-      } else {
-        setPhase('finished');
-        sounds.playFanfare();
-        confetti({ particleCount: 150, spread: 90, origin: { y: 0.55 } });
-        if (onStageComplete) {
-          const denom = Math.max(1, p1History.length + (currentSide === 'p1' ? 1 : 0));
-          const topRatio =
-            playerMode === 'dual' ? Math.max(nextP1, nextP2) / denom : nextP1 / denom;
-          const stars = topRatio >= 0.85 ? 3 : topRatio >= 0.6 ? 2 : 1;
-          onStageComplete(stars);
+        setP2History(prev => [...prev, isGoal ? 'goal' : 'miss']);
+        if (isGoal) {
+          p2GoalsRef.current += 1;
+          setP2Goals(p2GoalsRef.current);
         }
       }
-    }, isGoal ? 1750 : 1450);
-  };
+
+      if (!isGoal) {
+        setMistakes(prev => [
+          ...prev,
+          {
+            player: activePlayerName,
+            question: currentQ.text,
+            correctAnswer: currentQ.answer
+          }
+        ]);
+      }
+
+      setTypedInput('');
+
+      // المرحلة ١: تنفيذ الركلة -> دخول الكرة داخل المرمى أو ارتماء الحارس لصدها
+      scheduleTimeout(() => {
+        if (isGoal) {
+          setShotPhase('goal');
+          sounds.playCorrect();
+          playKickAndGoalAudio('goal', soundOn);
+          setFeedback({
+            isGoal: true,
+            title: isRocket ? 'قووول صاروخي في الزاوية! ⚡⚽' : 'هدف رائع داخل الشباك! ⚽🎉',
+            subtitle: `${activePlayerName} يحتفل بالهدف (${currentQ.text} = ${toHindi(currentQ.answer)})`
+          });
+          confetti({
+            particleCount: isRocket ? 115 : 80,
+            spread: 80,
+            origin: { y: 0.4 },
+            colors: ['#fbbf24', '#10b981', '#38bdf8', '#ffffff']
+          });
+        } else {
+          setShotPhase('saving');
+          sounds.playWrong();
+          playKickAndGoalAudio('save', soundOn);
+          setFeedback({
+            isGoal: false,
+            title: isTimeout ? 'انتهى الوقت! سدد وتصدى الحارس 🧤⏱️' : 'تصدى لها الحارس ببراعة! 🧤',
+            subtitle: `الصحيح: ${currentQ.text} = ${toHindi(currentQ.answer)}`
+          });
+          scheduleTimeout(() => {
+            setShotPhase('rebound');
+          }, 260);
+        }
+      }, 200);
+
+      // الانتظار المختصر ثم الركلة التالية — وإذا انتهى الدور بتعادل زوجي يدخل كورة لكورة مباشرة!
+      scheduleTimeout(() => {
+        const nextTurn = turnIndex + 1;
+        if (nextTurn < questionsRef.current.length) {
+          setTurnIndex(nextTurn);
+          setShotPhase('idle');
+          setFeedback(null);
+          setIsLocked(false);
+          const now = Date.now();
+          questionStartRef.current = now;
+          kickDeadlineRef.current = now + shotLimitSec * 1000;
+          setShotTimeLeftMs(shotLimitSec * 1000);
+        } else if (playerMode === 'dual' && p1GoalsRef.current === p2GoalsRef.current) {
+          // تعادل! دخول تلقائي في "كورة لكورة" بدون رسالة مقاطعة
+          const extraPair = buildQuestions(2);
+          const merged = [...questionsRef.current, ...extraPair];
+          questionsRef.current = merged;
+          setQuestions(merged);
+          setIsTiebreaker(true);
+          setTurnIndex(nextTurn);
+          setShotPhase('idle');
+          setFeedback(null);
+          setIsLocked(false);
+          const now = Date.now();
+          questionStartRef.current = now;
+          kickDeadlineRef.current = now + shotLimitSec * 1000;
+          setShotTimeLeftMs(shotLimitSec * 1000);
+        } else {
+          setPhase('finished');
+          sounds.playFanfare();
+          confetti({ particleCount: 150, spread: 90, origin: { y: 0.55 } });
+          if (onStageComplete) {
+            const denom = Math.max(1, p1History.length + (currentSide === 'p1' ? 1 : 0));
+            const topRatio =
+              playerMode === 'dual'
+                ? Math.max(p1GoalsRef.current, p2GoalsRef.current) / denom
+                : p1GoalsRef.current / denom;
+            const stars = topRatio >= 0.85 ? 3 : topRatio >= 0.6 ? 2 : 1;
+            onStageComplete(stars);
+          }
+        }
+      }, isGoal ? 1550 : 1120);
+    },
+    [
+      phase,
+      isLocked,
+      currentQ,
+      soundOn,
+      currentSide,
+      activePlayerName,
+      scheduleTimeout,
+      turnIndex,
+      shotLimitSec,
+      playerMode,
+      buildQuestions,
+      onStageComplete,
+      p1History.length
+    ]
+  );
+
+  // عداد وقت الركلة بالثواني: عند الانتهاء يشوط تلقائياً وتُصد الكرة
+  useEffect(() => {
+    if (phase !== 'playing' || isLocked || shotPhase !== 'idle') return;
+    const id = window.setInterval(() => {
+      const rem = Math.max(0, kickDeadlineRef.current - Date.now());
+      setShotTimeLeftMs(rem);
+      if (rem <= 0) {
+        handleShoot(null, true);
+      }
+    }, 60);
+    return () => clearInterval(id);
+  }, [phase, isLocked, shotPhase, handleShoot]);
 
   // إحداثيات دقيقة داخل منطقة الملعب المركزية (540px max-width) لتدخل الكرة المرمى أو تصطدم بقفازات الحارس تماماً
   const getBallFlightPosition = () => {
@@ -917,28 +1134,55 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
               onChangeAddSubConfig={setAddSubConfig}
             />
 
-            <div className="bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-black text-amber-400">
-                عدد الركلات ({toHindi(shotsPerPlayer)}):
-              </span>
-              <div className="flex gap-1">
-                {[5, 6, 8, 10].map(cnt => (
-                  <button
-                    key={cnt}
-                    type="button"
-                    onClick={() => {
-                      sounds.playTap();
-                      setShotsPerPlayer(cnt);
-                    }}
-                    className={`px-3 py-1 rounded-lg text-xs font-black font-mono border cursor-pointer ${
-                      shotsPerPlayer === cnt
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-400'
-                        : 'bg-slate-900 text-slate-400 border-slate-800'
-                    }`}
-                  >
-                    {toHindi(cnt)}
-                  </button>
-                ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black text-amber-400">
+                  الركلات ({toHindi(shotsPerPlayer)}):
+                </span>
+                <div className="flex gap-1">
+                  {[5, 6, 8, 10].map(cnt => (
+                    <button
+                      key={cnt}
+                      type="button"
+                      onClick={() => {
+                        sounds.playTap();
+                        setShotsPerPlayer(cnt);
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-black font-mono border cursor-pointer ${
+                        shotsPerPlayer === cnt
+                          ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                          : 'bg-slate-900 text-slate-400 border-slate-800'
+                      }`}
+                    >
+                      {toHindi(cnt)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black text-cyan-400">
+                  مهلة الركلة ({toHindi(shotLimitSec)}ث):
+                </span>
+                <div className="flex gap-1">
+                  {[6, 8, 10, 12, 15].map(sec => (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => {
+                        sounds.playTap();
+                        setShotLimitSec(sec);
+                      }}
+                      className={`px-2 py-1 rounded-lg text-xs font-black font-mono border cursor-pointer ${
+                        shotLimitSec === sec
+                          ? 'bg-cyan-500 text-slate-950 border-cyan-300'
+                          : 'bg-slate-900 text-slate-400 border-slate-800'
+                      }`}
+                    >
+                      {toHindi(sec)}ث
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -1088,56 +1332,67 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
 
               {/* ملعب المرمى الاحترافي الواسع في المنتصف */}
               <div className="order-1 lg:order-2 col-span-2 lg:col-span-1 flex flex-col gap-1.5 min-h-0">
-                <div className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1 flex items-center justify-between text-[11px] font-black shrink-0">
+                <div className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1 flex items-center justify-between gap-2 text-[11px] font-black shrink-0">
                   <span className="text-amber-300">{p1Name}: {toHindi(p1Goals)}</span>
-                  <span className="text-slate-200 flex items-center gap-1">
-                    {isTiebreaker && <Zap className="w-3.5 h-3.5 text-amber-400" />}
-                    <span>{isTiebreaker ? 'الهدف الذهبي · ' : ''}دور التسديد: {activePlayerName}</span>
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-slate-200 flex items-center gap-1">
+                      {isTiebreaker && <Zap className="w-3.5 h-3.5 text-amber-400 animate-pulse" />}
+                      <span className={isTiebreaker ? 'text-amber-300' : ''}>
+                        {isTiebreaker ? 'كورة لكورة · ' : ''}دور: {activePlayerName}
+                      </span>
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-md font-mono border flex items-center gap-1 ${
+                        shotTimeLeftMs / 1000 <= 3
+                          ? 'bg-rose-500/20 text-rose-300 border-rose-400/50 animate-pulse'
+                          : 'bg-slate-950 text-cyan-300 border-slate-700'
+                      }`}
+                    >
+                      <Timer className="w-3 h-3" />
+                      <span>{toHindi(Math.ceil(shotTimeLeftMs / 1000))}ث</span>
+                    </span>
+                  </div>
                   <span className="text-cyan-300">{p2Name}: {toHindi(p2Goals)}</span>
+                </div>
+
+                {/* شريط تقدم المهلة */}
+                <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden shrink-0">
+                  <div
+                    className={`h-full transition-all duration-75 ${
+                      shotTimeLeftMs / (shotLimitSec * 1000) > 0.5
+                        ? 'bg-emerald-400'
+                        : shotTimeLeftMs / (shotLimitSec * 1000) > 0.25
+                        ? 'bg-amber-400'
+                        : 'bg-rose-500'
+                    }`}
+                    style={{ width: `${Math.max(0, Math.min(100, (shotTimeLeftMs / (shotLimitSec * 1000)) * 100))}%` }}
+                  />
                 </div>
 
                 <div
                   dir="ltr"
-                  className="relative w-full flex-1 min-h-[240px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 shadow-2xl select-none"
+                  className="relative w-full flex-1 min-h-[245px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-slate-950 shadow-2xl select-none"
                 >
-                  {/* كشافات الملعب والمدرجات */}
-                  <div className="absolute -top-6 left-8 w-36 h-24 bg-amber-200/20 blur-2xl rounded-full pointer-events-none" />
-                  <div className="absolute -top-6 right-8 w-36 h-24 bg-sky-200/20 blur-2xl rounded-full pointer-events-none" />
-                  <div
-                    className="absolute inset-x-0 top-0 h-[14%] opacity-35 pointer-events-none"
-                    style={{
-                      backgroundImage:
-                        'radial-gradient(2px 2px at 14px 10px, rgba(255,255,255,0.6), transparent), radial-gradient(2px 2px at 34px 18px, rgba(251,191,36,0.55), transparent)',
-                      backgroundSize: '48px 26px'
-                    }}
-                  />
+                  <RealisticStadiumPitch shotPhase={shotPhase} isRocket={isRocketShot} />
 
-                  <div
-                    className="absolute inset-x-0 bottom-0 h-[50%] border-t-2 border-white/45"
-                    style={{
-                      backgroundImage:
-                        'repeating-linear-gradient(90deg, rgba(16,185,129,0.3) 0 46px, rgba(5,150,105,0.22) 46px 92px)'
-                    }}
-                  />
+                  <div className="relative w-full max-w-[560px] h-full mx-auto">
+                    <div className="absolute top-[79%] left-1/2 -translate-x-1/2 w-3.5 h-1.5 rounded-full bg-white shadow pointer-events-none" />
 
-                  <div className="relative w-full max-w-[540px] h-full mx-auto">
-                    <div className="absolute top-[50%] left-[8%] right-[8%] h-[22%] border-t-2 border-x-2 border-white/40 pointer-events-none" />
-                    <div className="absolute top-[78%] left-1/2 -translate-x-1/2 w-3.5 h-1.5 rounded-full bg-white/85 pointer-events-none" />
-
+                    {/* شبكة المرمى ثلاثية الأبعاد */}
                     <motion.div
                       animate={
                         shotPhase === 'goal'
-                          ? { scale: [1, 1.03, 0.99, 1], x: [0, -3, 3, 0] }
+                          ? { scale: [1, 1.03, 0.99, 1], x: [0, -4, 4, 0] }
                           : { scale: 1, x: 0 }
                       }
-                      transition={{ duration: 0.4 }}
-                      className={`absolute top-[11%] left-[13%] w-[74%] h-[42%] rounded-t-md pointer-events-none ${
-                        shotPhase === 'goal' ? 'bg-emerald-400/15' : 'bg-white/5'
+                      transition={{ duration: 0.42 }}
+                      className={`absolute top-[11%] left-[12%] w-[76%] h-[42%] rounded-t-md pointer-events-none ${
+                        shotPhase === 'goal' ? 'bg-emerald-400/20' : 'bg-white/5'
                       }`}
                       style={{
+                        boxShadow: 'inset 0 12px 24px rgba(0,0,0,0.45)',
                         backgroundImage:
-                          'repeating-linear-gradient(0deg, transparent 0 11px, rgba(255,255,255,0.18) 11px 12px), repeating-linear-gradient(90deg, transparent 0 11px, rgba(255,255,255,0.18) 11px 12px)'
+                          'repeating-linear-gradient(0deg, transparent 0 10px, rgba(255,255,255,0.22) 10px 11px), repeating-linear-gradient(90deg, transparent 0 10px, rgba(255,255,255,0.22) 10px 11px)'
                       }}
                     />
 
@@ -1165,14 +1420,15 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                     <motion.div
                       animate={{
                         left: ballPos.left,
-                        top: shotPhase === 'goal' ? '51%' : shotPhase === 'saving' ? '52%' : '81%',
-                        opacity: shotPhase === 'goal' ? 0.25 : 0.5,
+                        top: shotPhase === 'goal' ? '51%' : shotPhase === 'saving' ? '52%' : '82%',
+                        opacity: shotPhase === 'goal' ? 0.25 : 0.55,
                         scale: shotPhase === 'goal' ? 0.55 : 1
                       }}
                       transition={{ duration: 0.42, ease: 'easeOut' }}
                       className="absolute -translate-x-1/2 w-10 h-2.5 bg-black rounded-full blur-[2px] z-10 pointer-events-none"
                     />
 
+                    {/* القائمان والعارضة بعمق حقيقي */}
                     <motion.div
                       animate={
                         shotPhase === 'goal'
@@ -1180,7 +1436,7 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                           : { scale: 1, x: 0 }
                       }
                       transition={{ duration: 0.35 }}
-                      className="absolute top-[11%] left-[13%] w-[74%] h-[42%] border-t-[6px] border-x-[6px] border-white rounded-t-md shadow-[0_0_24px_rgba(255,255,255,0.22)] pointer-events-none z-20"
+                      className="absolute top-[11%] left-[12%] w-[76%] h-[42%] border-t-[7px] border-x-[7px] border-white rounded-t-md shadow-[0_0_28px_rgba(255,255,255,0.3)] pointer-events-none z-20"
                     />
 
                     <div className="absolute top-[25%] left-1/2 -translate-x-1/2 z-25">
@@ -1385,52 +1641,61 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                   </div>
                 </div>
 
-                <div className="text-xs font-black text-slate-200 bg-slate-950 px-3 py-1 rounded-xl border border-slate-800 flex items-center gap-1.5">
-                  <span>الركلة {toHindi(turnIndex + 1)} من {toHindi(questions.length)}</span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-lg text-xs font-mono font-black border flex items-center gap-1 ${
+                      shotTimeLeftMs / 1000 <= 3
+                        ? 'bg-rose-500/20 text-rose-300 border-rose-400/50 animate-pulse'
+                        : 'bg-slate-950 text-cyan-300 border-slate-700'
+                    }`}
+                  >
+                    <Timer className="w-3.5 h-3.5" />
+                    <span>{toHindi(Math.ceil(shotTimeLeftMs / 1000))} ث</span>
+                  </span>
+                  <div className="text-xs font-black text-slate-200 bg-slate-950 px-3 py-1 rounded-xl border border-slate-800 flex items-center gap-1.5">
+                    <span>الركلة {toHindi(turnIndex + 1)} من {toHindi(questions.length)}</span>
+                  </div>
                 </div>
+              </div>
+
+              {/* شريط تقدم المهلة */}
+              <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden shrink-0">
+                <div
+                  className={`h-full transition-all duration-75 ${
+                    shotTimeLeftMs / (shotLimitSec * 1000) > 0.5
+                      ? 'bg-emerald-400'
+                      : shotTimeLeftMs / (shotLimitSec * 1000) > 0.25
+                      ? 'bg-amber-400'
+                      : 'bg-rose-500'
+                  }`}
+                  style={{ width: `${Math.max(0, Math.min(100, (shotTimeLeftMs / (shotLimitSec * 1000)) * 100))}%` }}
+                />
               </div>
 
               {/* ملعب المرمى الاحترافي */}
               <div
                 dir="ltr"
-                className="relative w-full flex-1 min-h-[245px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 shadow-2xl select-none"
+                className="relative w-full flex-1 min-h-[245px] rounded-3xl overflow-hidden border-2 border-emerald-500/45 bg-slate-950 shadow-2xl select-none"
               >
-                <div className="absolute -top-6 left-8 w-36 h-24 bg-amber-200/20 blur-2xl rounded-full pointer-events-none" />
-                <div className="absolute -top-6 right-8 w-36 h-24 bg-sky-200/20 blur-2xl rounded-full pointer-events-none" />
-                <div
-                  className="absolute inset-x-0 top-0 h-[14%] opacity-35 pointer-events-none"
-                  style={{
-                    backgroundImage:
-                      'radial-gradient(2px 2px at 14px 10px, rgba(255,255,255,0.6), transparent), radial-gradient(2px 2px at 34px 18px, rgba(251,191,36,0.55), transparent)',
-                    backgroundSize: '48px 26px'
-                  }}
-                />
+                <RealisticStadiumPitch shotPhase={shotPhase} isRocket={isRocketShot} />
 
-                <div
-                  className="absolute inset-x-0 bottom-0 h-[50%] border-t-2 border-white/45"
-                  style={{
-                    backgroundImage:
-                      'repeating-linear-gradient(90deg, rgba(16,185,129,0.3) 0 46px, rgba(5,150,105,0.22) 46px 92px)'
-                  }}
-                />
-
-                <div className="relative w-full max-w-[540px] h-full mx-auto">
-                  <div className="absolute top-[50%] left-[8%] right-[8%] h-[22%] border-t-2 border-x-2 border-white/40 pointer-events-none" />
-                  <div className="absolute top-[78%] left-1/2 -translate-x-1/2 w-3.5 h-1.5 rounded-full bg-white/85 pointer-events-none" />
+                <div className="relative w-full max-w-[560px] h-full mx-auto">
+                  <div className="absolute top-[79%] left-1/2 -translate-x-1/2 w-3.5 h-1.5 rounded-full bg-white shadow pointer-events-none" />
 
                   <motion.div
                     animate={
                       shotPhase === 'goal'
-                        ? { scale: [1, 1.03, 0.99, 1], x: [0, -3, 3, 0] }
+                        ? { scale: [1, 1.03, 0.99, 1], x: [0, -4, 4, 0] }
                         : { scale: 1, x: 0 }
                     }
-                    transition={{ duration: 0.4 }}
-                    className={`absolute top-[11%] left-[13%] w-[74%] h-[42%] rounded-t-md pointer-events-none ${
-                      shotPhase === 'goal' ? 'bg-emerald-400/15' : 'bg-white/5'
+                    transition={{ duration: 0.42 }}
+                    className={`absolute top-[11%] left-[12%] w-[76%] h-[42%] rounded-t-md pointer-events-none ${
+                      shotPhase === 'goal' ? 'bg-emerald-400/20' : 'bg-white/5'
                     }`}
                     style={{
+                      boxShadow: 'inset 0 12px 24px rgba(0,0,0,0.45)',
                       backgroundImage:
-                        'repeating-linear-gradient(0deg, transparent 0 11px, rgba(255,255,255,0.18) 11px 12px), repeating-linear-gradient(90deg, transparent 0 11px, rgba(255,255,255,0.18) 11px 12px)'
+                        'repeating-linear-gradient(0deg, transparent 0 10px, rgba(255,255,255,0.22) 10px 11px), repeating-linear-gradient(90deg, transparent 0 10px, rgba(255,255,255,0.22) 10px 11px)'
                     }}
                   />
 
@@ -1458,8 +1723,8 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                   <motion.div
                     animate={{
                       left: ballPos.left,
-                      top: shotPhase === 'goal' ? '51%' : shotPhase === 'saving' ? '52%' : '81%',
-                      opacity: shotPhase === 'goal' ? 0.25 : 0.5,
+                      top: shotPhase === 'goal' ? '51%' : shotPhase === 'saving' ? '52%' : '82%',
+                      opacity: shotPhase === 'goal' ? 0.25 : 0.55,
                       scale: shotPhase === 'goal' ? 0.55 : 1
                     }}
                     transition={{ duration: 0.42, ease: 'easeOut' }}
@@ -1473,7 +1738,7 @@ export const PenaltyKickGame: React.FC<PenaltyKickGameProps> = ({
                         : { scale: 1, x: 0 }
                     }
                     transition={{ duration: 0.35 }}
-                    className="absolute top-[11%] left-[13%] w-[74%] h-[42%] border-t-[6px] border-x-[6px] border-white rounded-t-md shadow-[0_0_24px_rgba(255,255,255,0.22)] pointer-events-none z-20"
+                    className="absolute top-[11%] left-[12%] w-[76%] h-[42%] border-t-[7px] border-x-[7px] border-white rounded-t-md shadow-[0_0_28px_rgba(255,255,255,0.3)] pointer-events-none z-20"
                   />
 
                   <div className="absolute top-[25%] left-1/2 -translate-x-1/2 z-25">

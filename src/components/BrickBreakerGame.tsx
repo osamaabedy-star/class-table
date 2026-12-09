@@ -419,11 +419,11 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
   const earnedStars = accuracy >= 85 ? 3 : accuracy >= 60 ? 2 : 1;
 
   const brickColors: Record<WallBrick['color'], string> = {
-    cyan: 'from-cyan-500 to-sky-700 border-cyan-300/80 text-white shadow-cyan-500/20',
-    violet: 'from-violet-500 to-indigo-700 border-violet-300/80 text-white shadow-violet-500/20',
-    emerald: 'from-emerald-500 to-teal-700 border-emerald-300/80 text-white shadow-emerald-500/20',
-    amber: 'from-amber-500 to-orange-600 border-amber-300/80 text-slate-950 shadow-amber-500/20',
-    sky: 'from-blue-500 to-indigo-700 border-sky-300/80 text-white shadow-blue-500/20'
+    cyan: 'from-cyan-500 via-sky-600 to-sky-800 border-t-cyan-200/70 border-x-cyan-400/50 border-b-sky-950 text-white shadow-cyan-900/40',
+    violet: 'from-violet-500 via-indigo-600 to-indigo-800 border-t-violet-200/70 border-x-violet-400/50 border-b-indigo-950 text-white shadow-indigo-900/40',
+    emerald: 'from-emerald-500 via-teal-600 to-teal-800 border-t-emerald-200/70 border-x-emerald-400/50 border-b-teal-950 text-white shadow-teal-900/40',
+    amber: 'from-amber-400 via-orange-500 to-orange-700 border-t-amber-100/80 border-x-amber-300/60 border-b-orange-950 text-slate-950 shadow-orange-900/40',
+    sky: 'from-blue-500 via-blue-600 to-indigo-800 border-t-sky-200/70 border-x-sky-400/50 border-b-indigo-950 text-white shadow-blue-900/40'
   };
 
   return (
@@ -622,126 +622,177 @@ export const BrickBreakerGame: React.FC<BrickBreakerGameProps> = ({
               </div>
             </div>
 
-            {/* ساحة جدار الطوب الصافية والكبيرة */}
+            {/* ساحة جدار الطوب المعماري الواقعي */}
             <div
               dir="ltr"
-              className="relative flex-1 min-h-0 w-full rounded-3xl overflow-hidden border-2 border-violet-500/40 shadow-2xl bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 select-none flex flex-col justify-center p-2.5 sm:p-4"
+              className="relative flex-1 min-h-0 w-full rounded-3xl overflow-hidden border-2 border-stone-700/80 shadow-2xl bg-gradient-to-b from-slate-950 via-indigo-950/60 to-slate-950 select-none flex flex-col justify-center p-2 sm:p-4"
             >
-              {/* ملمس الجدار الخلفي */}
+              {/* سماء الليل المضيئة خلف الجدار */}
               <div
-                className="absolute inset-0 opacity-20 pointer-events-none"
+                className="absolute inset-0 opacity-45 pointer-events-none"
                 style={{
                   backgroundImage:
-                    'radial-gradient(1.5px 1.5px at 20% 25%, #ffffff, transparent), radial-gradient(2px 2px at 55% 15%, #c4b5fd, transparent), radial-gradient(1.5px 1.5px at 82% 35%, #67e8f9, transparent)',
-                  backgroundSize: '320px 240px'
+                    'radial-gradient(1.8px 1.8px at 12% 20%, #ffffff, transparent), radial-gradient(2.2px 2.2px at 45% 12%, #c4b5fd, transparent), radial-gradient(1.8px 1.8px at 78% 28%, #67e8f9, transparent), radial-gradient(1.5px 1.5px at 30% 70%, #fde68a, transparent)',
+                  backgroundSize: '260px 180px'
                 }}
               />
 
-              {/* الجدار المرصوص بنقشة البناء المتداخلة بعدد الأسئلة المختار */}
-              <div className="relative z-20 w-full max-w-6xl mx-auto space-y-2 sm:space-y-2.5">
-                {Array.from({ length: rowsCount }).map((_, rIdx) => {
-                  const rowBricks = bricks.filter(b => b.row === rIdx);
-                  const isStaggered = rIdx % 2 === 1;
-                  return (
-                    <div
-                      key={rIdx}
-                      className={`grid ${
-                        colsCount === 5 ? 'grid-cols-5' : 'grid-cols-4'
-                      } gap-2 sm:gap-2.5 ${
-                        isStaggered ? 'pl-4 sm:pl-8' : 'pr-4 sm:pr-8'
-                      }`}
-                    >
-                      {rowBricks.map(brick => {
-                        const isSelected = activeBrickId === brick.id && brick.status === 'intact';
-                        const isRed = brick.status === 'locked_red';
-                        const isBroken = brick.status === 'broken';
-                        const isShattering = shatteringId === brick.id;
+              {/* الهيكل المعماري للجدار: إفريز علوي + أعمدة حجرية جانبية + مونة الطوب المتداخلة */}
+              <div className="relative z-20 w-full max-w-6xl mx-auto flex flex-col items-stretch">
+                {/* إفريز الجدار الحجري العلوي */}
+                <div className="h-3 sm:h-4 mx-1 rounded-t-xl bg-gradient-to-b from-stone-500 via-stone-600 to-stone-800 border-t border-stone-300/50 border-b-2 border-stone-950 shadow-lg flex items-center justify-around px-6">
+                  {[0, 1, 2, 3, 4, 5].map(i => (
+                    <span key={i} className="w-8 sm:w-12 h-1 rounded-full bg-stone-900/45" />
+                  ))}
+                </div>
 
-                        return (
-                          <button
-                            key={brick.id}
-                            type="button"
-                            disabled={isBroken}
-                            onClick={() => handleBrickSelect(brick)}
-                            className={`relative text-center focus:outline-none ${
-                              isBroken ? 'pointer-events-none' : ''
-                            }`}
-                          >
-                            <motion.div
-                              animate={
-                                isShattering
-                                  ? { scale: [1, 1.12, 0.4], rotate: [0, -5, 6], opacity: [1, 0.9, 0] }
-                                  : isBroken
-                                  ? { scale: 0.85, opacity: 0 }
-                                  : isRed
-                                  ? { x: [0, -5, 5, -3, 3, 0] }
-                                  : isSelected
-                                  ? { scale: 1.04 }
-                                  : { scale: 1, opacity: 1 }
-                              }
-                              transition={{ duration: 0.2 }}
-                              className={`${
-                                rowsCount <= 3
-                                  ? 'h-16 sm:h-[78px] lg:h-[88px]'
-                                  : 'h-14 sm:h-[66px] lg:h-[74px]'
-                              } rounded-xl border-2 flex flex-col items-center justify-center relative transition-all shadow-lg overflow-hidden ${
-                                isBroken
-                                  ? 'opacity-0 border-dashed border-slate-800'
-                                  : isRed
-                                  ? 'bg-gradient-to-b from-rose-600 to-red-800 border-rose-300 text-white cursor-not-allowed shadow-rose-600/35'
-                                  : isSelected
-                                  ? `bg-gradient-to-b ${brickColors[brick.color]} ring-4 ring-amber-300 border-white cursor-pointer shadow-amber-400/25`
-                                  : `bg-gradient-to-b ${brickColors[brick.color]} cursor-pointer hover:brightness-110 opacity-90`
-                              }`}
-                            >
-                              {!isBroken && (
-                                <div className="absolute top-1 inset-x-2 h-1 rounded-full bg-white/30 pointer-events-none" />
-                              )}
+                {/* جسم الجدار المحصور بين عمودين حجريين */}
+                <div className="relative flex items-stretch bg-stone-950/90 border-x-[6px] sm:border-x-[10px] border-stone-700 shadow-[inset_0_0_24px_rgba(0,0,0,0.85)] p-1.5 sm:p-2">
+                  {/* ملمس المونة الأسمنتية بين الطوب */}
+                  <div className="w-full space-y-1.5 sm:space-y-2">
+                    {Array.from({ length: rowsCount }).map((_, rIdx) => {
+                      const rowBricks = bricks.filter(b => b.row === rIdx);
+                      const isOddRow = rIdx % 2 === 1;
+                      const brickHeightClass =
+                        rowsCount <= 3
+                          ? 'h-16 sm:h-[76px] lg:h-[86px]'
+                          : 'h-13 sm:h-[64px] lg:h-[72px]';
 
-                              {/* شقوق بسيطة على الطوبة المقفلة بالخطأ */}
-                              {isRed && (
-                                <svg
-                                  viewBox="0 0 100 50"
-                                  preserveAspectRatio="none"
-                                  className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
+                      const halfCap = (
+                        <div
+                          className={`${brickHeightClass} rounded-lg bg-gradient-to-b from-stone-600 via-stone-700 to-stone-800 border-t-2 border-t-stone-400/40 border-b-[5px] border-b-stone-950 border-x border-stone-600/60 opacity-90 shadow-inner relative overflow-hidden`}
+                        >
+                          <div className="absolute top-1 inset-x-1.5 h-1 rounded-full bg-white/15" />
+                        </div>
+                      );
+
+                      return (
+                        <div
+                          key={rIdx}
+                          className="grid gap-1.5 sm:gap-2 items-stretch"
+                          style={{
+                            gridTemplateColumns: isOddRow
+                              ? `24px repeat(${colsCount}, minmax(0, 1fr))`
+                              : `repeat(${colsCount}, minmax(0, 1fr)) 24px`
+                          }}
+                        >
+                          {isOddRow && halfCap}
+
+                          {rowBricks.map(brick => {
+                            const isSelected = activeBrickId === brick.id && brick.status === 'intact';
+                            const isRed = brick.status === 'locked_red';
+                            const isBroken = brick.status === 'broken';
+                            const isShattering = shatteringId === brick.id;
+
+                            return (
+                              <button
+                                key={brick.id}
+                                type="button"
+                                disabled={isBroken}
+                                onClick={() => handleBrickSelect(brick)}
+                                className={`relative text-center focus:outline-none ${
+                                  isBroken ? 'pointer-events-none' : ''
+                                }`}
+                              >
+                                <motion.div
+                                  animate={
+                                    isShattering
+                                      ? { scale: [1, 1.12, 0.35], rotate: [0, -6, 7], opacity: [1, 0.9, 0] }
+                                      : isBroken
+                                      ? { scale: 1, opacity: 1 }
+                                      : isRed
+                                      ? { x: [0, -5, 5, -3, 3, 0] }
+                                      : isSelected
+                                      ? { scale: 1.03 }
+                                      : { scale: 1, opacity: 1 }
+                                  }
+                                  transition={{ duration: 0.2 }}
+                                  className={`${brickHeightClass} rounded-lg border-t-2 border-x-2 border-b-[5px] flex flex-col items-center justify-center relative transition-all shadow-lg overflow-hidden ${
+                                    isBroken
+                                      ? 'bg-slate-950/75 border-stone-800/70 border-b-2 shadow-[inset_0_4px_14px_rgba(0,0,0,0.9)]'
+                                      : isRed
+                                      ? 'bg-gradient-to-b from-rose-600 via-red-700 to-red-900 border-t-rose-300 border-x-rose-400 border-b-rose-950 text-white cursor-not-allowed shadow-rose-900/50'
+                                      : isSelected
+                                      ? `bg-gradient-to-b ${brickColors[brick.color]} ring-4 ring-amber-300 border-t-white border-x-amber-200 cursor-pointer shadow-amber-400/30`
+                                      : `bg-gradient-to-b ${brickColors[brick.color]} cursor-pointer hover:brightness-110`
+                                  }`}
                                 >
-                                  <path
-                                    d="M18 0 L28 18 L20 30 L32 50 M78 0 L68 20 L76 34 L64 50"
-                                    stroke="#fecdd3"
-                                    strokeWidth="2"
-                                    fill="none"
-                                  />
-                                </svg>
-                              )}
+                                  {/* فتحة في الجدار عند كسر الطوبة تُظهر النجوم خلفها */}
+                                  {isBroken && (
+                                    <div
+                                      className="absolute inset-0 opacity-60 pointer-events-none"
+                                      style={{
+                                        backgroundImage:
+                                          'radial-gradient(1.5px 1.5px at 25% 35%, #ffffff, transparent), radial-gradient(1.5px 1.5px at 70% 60%, #93c5fd, transparent)'
+                                      }}
+                                    />
+                                  )}
 
-                              {!isBroken && (
-                                <div className="relative z-10 flex items-center justify-center gap-1.5 px-1">
-                                  {isRed && <Lock className="w-4 h-4 text-rose-200 shrink-0" />}
-                                  <span className="font-mono font-black text-lg sm:text-2xl lg:text-3xl drop-shadow tracking-wide">
-                                    {brick.question.text}
-                                  </span>
-                                </div>
-                              )}
+                                  {!isBroken && (
+                                    <>
+                                      {/* لمعة الحافة العلوية ونقش ملمس الطوبة */}
+                                      <div className="absolute top-1 inset-x-2 h-1 rounded-full bg-white/30 pointer-events-none" />
+                                      <div
+                                        className="absolute inset-0 opacity-10 pointer-events-none"
+                                        style={{
+                                          backgroundImage:
+                                            'repeating-linear-gradient(135deg, transparent 0 8px, rgba(0,0,0,0.28) 8px 10px)'
+                                        }}
+                                      />
+                                    </>
+                                  )}
 
-                              {isRed && (
-                                <span className="relative z-10 text-[9px] sm:text-[10px] font-sans font-black text-rose-100 mt-0.5">
-                                  مقفلة حتى حل أخرى
-                                </span>
-                              )}
+                                  {/* شقوق الطوبة المقفلة بالخطأ */}
+                                  {isRed && (
+                                    <svg
+                                      viewBox="0 0 100 50"
+                                      preserveAspectRatio="none"
+                                      className="absolute inset-0 w-full h-full pointer-events-none opacity-55"
+                                    >
+                                      <path
+                                        d="M18 0 L28 18 L20 30 L32 50 M78 0 L68 20 L76 34 L64 50"
+                                        stroke="#fecdd3"
+                                        strokeWidth="2.2"
+                                        fill="none"
+                                      />
+                                    </svg>
+                                  )}
 
-                              {isSelected && (
-                                <span className="absolute top-1 right-1.5 bg-amber-300 text-slate-950 text-[9px] font-black px-1.5 py-0.2 rounded-full shadow flex items-center gap-0.5 z-10">
-                                  <Hammer className="w-2.5 h-2.5" />
-                                  <span>مختارة</span>
-                                </span>
-                              )}
-                            </motion.div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
+                                  {!isBroken && (
+                                    <div className="relative z-10 flex items-center justify-center gap-1.5 px-1">
+                                      {isRed && <Lock className="w-4 h-4 text-rose-200 shrink-0" />}
+                                      <span className="font-mono font-black text-lg sm:text-2xl lg:text-3xl drop-shadow tracking-wide">
+                                        {brick.question.text}
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  {isRed && (
+                                    <span className="relative z-10 text-[9px] sm:text-[10px] font-sans font-black text-rose-100 mt-0.5">
+                                      مقفلة حتى حل أخرى
+                                    </span>
+                                  )}
+
+                                  {isSelected && (
+                                    <span className="absolute top-1 right-1.5 bg-amber-300 text-slate-950 text-[9px] font-black px-1.5 py-0.2 rounded-full shadow flex items-center gap-0.5 z-10">
+                                      <Hammer className="w-2.5 h-2.5" />
+                                      <span>مختارة</span>
+                                    </span>
+                                  )}
+                                </motion.div>
+                              </button>
+                            );
+                          })}
+
+                          {!isOddRow && halfCap}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* قاعدة الجدار الحجرية السفلية */}
+                <div className="h-3 sm:h-4 mx-1 rounded-b-xl bg-gradient-to-b from-stone-700 to-stone-900 border-t border-stone-500/40 border-b-2 border-black shadow-xl" />
               </div>
 
               {/* حطام الطوب المتناثر عند الكسر */}
