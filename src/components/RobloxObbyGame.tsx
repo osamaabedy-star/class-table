@@ -14,19 +14,21 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  CheckCircle2,
   Coins,
   Compass,
   Crown,
   Flame,
   KeyRound,
   Lock,
+  Map as MapIcon,
   Maximize2,
   Minimize2,
   Play,
   RotateCcw,
-  Settings,
   Sparkles,
   Star,
+  Unlock,
   User,
   Users,
   Volume2,
@@ -56,8 +58,9 @@ interface RobloxObbyGameProps {
   onNextStage?: () => void;
 }
 
+type PlayStyle = 'levels' | 'free';
 type PlayerMode = 'solo' | 'dual';
-type ChestCount = 6 | 9 | 12;
+type ChestCount = 6 | 9 | 10 | 12;
 type ObbySkinId = 'noob' | 'neon' | 'crimson' | 'galaxy';
 type ObbyAccessoryId = 'crown' | 'headphones' | 'wings' | 'visor';
 type AvatarPose = 'idle' | 'walking' | 'celebrating';
@@ -72,6 +75,7 @@ interface SkinPalette {
   arms: string;
   legs: string;
   emblem: string;
+  unlockHint?: string;
 }
 
 const SKIN_PALETTES: Record<ObbySkinId, SkinPalette> = {
@@ -95,7 +99,8 @@ const SKIN_PALETTES: Record<ObbySkinId, SkinPalette> = {
     torsoDark: '#0e7490',
     arms: '#67e8f9',
     legs: '#1e1b4b',
-    emblem: '#a5f3fc'
+    emblem: '#a5f3fc',
+    unlockHint: 'المستوى ٢ أو ٢٠٠ R$'
   },
   crimson: {
     id: 'crimson',
@@ -106,7 +111,8 @@ const SKIN_PALETTES: Record<ObbySkinId, SkinPalette> = {
     torsoDark: '#9f1239',
     arms: '#fb7185',
     legs: '#1e293b',
-    emblem: '#fde047'
+    emblem: '#fde047',
+    unlockHint: 'المستوى ٤ أو ٥٠٠ R$'
   },
   galaxy: {
     id: 'galaxy',
@@ -117,16 +123,138 @@ const SKIN_PALETTES: Record<ObbySkinId, SkinPalette> = {
     torsoDark: '#5b21b6',
     arms: '#c4b5fd',
     legs: '#0f172a',
-    emblem: '#38bdf8'
+    emblem: '#38bdf8',
+    unlockHint: 'المستوى ٦ أو ٩٠٠ R$'
   }
 };
 
-const ACCESSORIES: Array<{ id: ObbyAccessoryId; label: string }> = [
+const ACCESSORIES: Array<{ id: ObbyAccessoryId; label: string; unlockHint?: string }> = [
   { id: 'crown', label: 'تاج' },
-  { id: 'headphones', label: 'سماعات' },
-  { id: 'wings', label: 'أجنحة' },
-  { id: 'visor', label: 'خوذة' }
+  { id: 'visor', label: 'خوذة' },
+  { id: 'headphones', label: 'سماعات', unlockHint: 'المستوى ٢ أو ٢٠٠ R$' },
+  { id: 'wings', label: 'أجنحة', unlockHint: 'المستوى ٤ أو ٥٠٠ R$' }
 ];
+
+interface MulDivLevelDef {
+  id: number; // 1..11
+  table: number; // 2..12
+  worldName: string;
+  zone1Class: string;
+  optional?: boolean;
+}
+
+const MUL_DIV_LEVELS: MulDivLevelDef[] = [
+  { id: 1, table: 2, worldName: 'القرية الخضراء', zone1Class: 'from-emerald-600 via-green-600 to-emerald-700' },
+  { id: 2, table: 3, worldName: 'غابة الفوكسل', zone1Class: 'from-teal-600 via-emerald-700 to-cyan-800' },
+  { id: 3, table: 4, worldName: 'سهول السحاب', zone1Class: 'from-sky-600 via-blue-700 to-indigo-800' },
+  { id: 4, table: 5, worldName: 'واحة الكنز', zone1Class: 'from-lime-600 via-emerald-700 to-teal-800' },
+  { id: 5, table: 6, worldName: 'وادي الكريستال', zone1Class: 'from-cyan-700 via-indigo-800 to-slate-900' },
+  { id: 6, table: 7, worldName: 'جزيرة الحمم', zone1Class: 'from-orange-700 via-amber-800 to-stone-900' },
+  { id: 7, table: 8, worldName: 'قمة الجليد', zone1Class: 'from-sky-700 via-cyan-800 to-slate-900' },
+  { id: 8, table: 9, worldName: 'حصن النجوم', zone1Class: 'from-indigo-700 via-violet-800 to-slate-950' },
+  { id: 9, table: 10, worldName: 'قلعة التاج الذهبي', zone1Class: 'from-amber-600 via-purple-800 to-indigo-950' },
+  { id: 10, table: 11, worldName: 'تحدي المدار', zone1Class: 'from-fuchsia-700 via-purple-900 to-slate-950', optional: true },
+  { id: 11, table: 12, worldName: 'عرش الأساطير', zone1Class: 'from-rose-700 via-amber-800 to-slate-950', optional: true }
+];
+
+interface AddSubLevelDef {
+  id: number;
+  title: string;
+  worldName: string;
+  config: AddSubConfig;
+  zone1Class: string;
+}
+
+const ADD_SUB_LEVELS: AddSubLevelDef[] = [
+  {
+    id: 1,
+    title: 'جمع الآحاد',
+    worldName: 'القرية الخضراء',
+    config: { opMode: 'add', firstDigits: 1, secondDigits: 1, regroup: 'no_regroup' },
+    zone1Class: 'from-emerald-600 via-green-600 to-emerald-700'
+  },
+  {
+    id: 2,
+    title: 'طرح الآحاد',
+    worldName: 'غابة الفوكسل',
+    config: { opMode: 'sub', firstDigits: 1, secondDigits: 1, regroup: 'no_regroup' },
+    zone1Class: 'from-teal-600 via-emerald-700 to-cyan-800'
+  },
+  {
+    id: 3,
+    title: 'جمع العشرات',
+    worldName: 'سهول السحاب',
+    config: { opMode: 'add', firstDigits: 2, secondDigits: 2, regroup: 'no_regroup' },
+    zone1Class: 'from-sky-600 via-blue-700 to-indigo-800'
+  },
+  {
+    id: 4,
+    title: 'طرح العشرات',
+    worldName: 'وادي الكريستال',
+    config: { opMode: 'sub', firstDigits: 2, secondDigits: 2, regroup: 'no_regroup' },
+    zone1Class: 'from-cyan-700 via-indigo-800 to-slate-900'
+  },
+  {
+    id: 5,
+    title: 'إعادة التجميع',
+    worldName: 'حصن النجوم',
+    config: { opMode: 'add_sub', firstDigits: 2, secondDigits: 2, regroup: 'with_regroup' },
+    zone1Class: 'from-indigo-700 via-violet-800 to-slate-950'
+  },
+  {
+    id: 6,
+    title: 'تحدي الأبطال',
+    worldName: 'قلعة التاج الذهبي',
+    config: { opMode: 'add_sub', firstDigits: 2, secondDigits: 2, regroup: 'all' },
+    zone1Class: 'from-amber-600 via-purple-800 to-indigo-950'
+  }
+];
+
+interface QuestProgress {
+  unlockedMulDivLevel: number; // 1..11
+  mulDivStars: Record<number, number>;
+  unlockedAddSubLevel: number; // 1..6
+  addSubStars: Record<number, number>;
+  totalCoins: number;
+  teacherUnlockedAll: boolean;
+  includeOptional1112: boolean;
+}
+
+const PROGRESS_STORAGE_KEY = 'roblox_math_quest_progress_v1';
+
+const DEFAULT_PROGRESS: QuestProgress = {
+  unlockedMulDivLevel: 1,
+  mulDivStars: {},
+  unlockedAddSubLevel: 1,
+  addSubStars: {},
+  totalCoins: 0,
+  teacherUnlockedAll: false,
+  includeOptional1112: false
+};
+
+const loadQuestProgress = (): QuestProgress => {
+  try {
+    const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) return DEFAULT_PROGRESS;
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_PROGRESS,
+      ...parsed,
+      mulDivStars: parsed?.mulDivStars || {},
+      addSubStars: parsed?.addSubStars || {}
+    };
+  } catch {
+    return DEFAULT_PROGRESS;
+  }
+};
+
+const saveQuestProgress = (p: QuestProgress) => {
+  try {
+    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(p));
+  } catch {
+    // ignore storage errors
+  }
+};
 
 // أبعاد عالم المغامرة الفردي
 const WORLD_W = 2400;
@@ -806,9 +934,21 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
   const [selectedTables, setSelectedTables] = useState<number[]>([2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const [addSubConfig, setAddSubConfig] = useState<AddSubConfig>(DEFAULT_ADD_SUB_CONFIG);
 
+  // نظام المستويات وفتح الجداول المحفوظ
+  const [questProgress, setQuestProgress] = useState<QuestProgress>(loadQuestProgress);
+  const [playStyle, setPlayStyle] = useState<PlayStyle>('levels');
+  const [activeLevelId, setActiveLevelId] = useState<number>(() => {
+    const saved = loadQuestProgress();
+    return initialTrack === 'mul_div'
+      ? Math.min(saved.unlockedMulDivLevel, saved.includeOptional1112 ? 11 : 9)
+      : Math.min(saved.unlockedAddSubLevel, 6);
+  });
+  const [playingLevelId, setPlayingLevelId] = useState<number | null>(null);
+  const [justUnlockedLabel, setJustUnlockedLabel] = useState<string | null>(null);
+
   // إعدادات المغامرة والشخصية
   const [playerMode, setPlayerMode] = useState<PlayerMode>('solo');
-  const [chestCount, setChestCount] = useState<ChestCount>(9);
+  const [chestCount, setChestCount] = useState<ChestCount>(10);
   const [p1Name, setP1Name] = useState<string>('البطل ١');
   const [p2Name, setP2Name] = useState<string>('البطل ٢');
   const [p1Skin, setP1Skin] = useState<ObbySkinId>('noob');
@@ -844,11 +984,36 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
   const worldCoinsRef = useRef<WorldCoin[]>([]);
   const activeChestRef = useRef<string | null>(null);
   const stepSoundTickRef = useRef<number>(0);
+  const playingLevelRef = useRef<number | null>(null);
+  const playStyleRef = useRef<PlayStyle>('levels');
+  const mathTrackRef = useRef<MathTrack>(initialTrack);
+  const soloCoinsRef = useRef<number>(0);
+  const levelRewardClaimedRef = useRef<boolean>(false);
 
   // حالة الوضع الزوجي (١ ضد ١)
   const [dualState, setDualState] = useState<[DualAdventureState, DualAdventureState] | null>(null);
   const dualStateRef = useRef<[DualAdventureState, DualAdventureState] | null>(null);
   const [dualWinner, setDualWinner] = useState<1 | 2 | null>(null);
+
+  useEffect(() => {
+    saveQuestProgress(questProgress);
+  }, [questProgress]);
+
+  useEffect(() => {
+    playingLevelRef.current = playingLevelId;
+  }, [playingLevelId]);
+
+  useEffect(() => {
+    playStyleRef.current = playStyle;
+  }, [playStyle]);
+
+  useEffect(() => {
+    mathTrackRef.current = mathTrack;
+  }, [mathTrack]);
+
+  useEffect(() => {
+    soloCoinsRef.current = soloCoinsCount;
+  }, [soloCoinsCount]);
 
   useEffect(() => {
     chestsRef.current = chests;
@@ -872,7 +1037,13 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
 
   useEffect(() => {
     setMathTrack(initialTrack);
-  }, [initialTrack]);
+    setActiveLevelId(prev => {
+      if (initialTrack === 'mul_div') {
+        return Math.min(Math.max(1, prev), questProgress.includeOptional1112 ? 11 : 9);
+      }
+      return Math.min(Math.max(1, prev), 6);
+    });
+  }, [initialTrack, questProgress.includeOptional1112]);
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -906,23 +1077,160 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
     }
   };
 
+  // التحقق من فتح الشخصيات والإكسسوارات حسب التقدم والعملات
+  const isSkinUnlocked = (skinId: ObbySkinId): boolean => {
+    if (skinId === 'noob' || questProgress.teacherUnlockedAll) return true;
+    const maxLvl = Math.max(questProgress.unlockedMulDivLevel, questProgress.unlockedAddSubLevel);
+    if (skinId === 'neon') return maxLvl >= 2 || questProgress.totalCoins >= 200;
+    if (skinId === 'crimson') return maxLvl >= 4 || questProgress.totalCoins >= 500;
+    if (skinId === 'galaxy') return maxLvl >= 6 || questProgress.totalCoins >= 900;
+    return false;
+  };
+
+  const isAccessoryUnlocked = (accId: ObbyAccessoryId): boolean => {
+    if (accId === 'crown' || accId === 'visor' || questProgress.teacherUnlockedAll) return true;
+    const maxLvl = Math.max(questProgress.unlockedMulDivLevel, questProgress.unlockedAddSubLevel);
+    if (accId === 'headphones') return maxLvl >= 2 || questProgress.totalCoins >= 200;
+    if (accId === 'wings') return maxLvl >= 4 || questProgress.totalCoins >= 500;
+    return false;
+  };
+
+  const isLevelUnlocked = (track: MathTrack, levelId: number): boolean => {
+    if (questProgress.teacherUnlockedAll) return true;
+    if (track === 'mul_div') {
+      const def = MUL_DIV_LEVELS.find(l => l.id === levelId);
+      if (def?.optional) {
+        if (!questProgress.includeOptional1112) return false;
+        if (levelId === 10) {
+          return questProgress.unlockedMulDivLevel >= 10 || (questProgress.mulDivStars[9] || 0) > 0;
+        }
+        if (levelId === 11) {
+          return questProgress.unlockedMulDivLevel >= 11 || (questProgress.mulDivStars[10] || 0) > 0;
+        }
+      }
+      return levelId <= questProgress.unlockedMulDivLevel;
+    }
+    return levelId <= questProgress.unlockedAddSubLevel;
+  };
+
   const buildQuestionsList = useCallback(
-    (count: number): GeneratedMathQuestion[] => {
+    (count: number, overrideLevelId?: number | null): GeneratedMathQuestion[] => {
+      if (overrideLevelId && playStyle === 'levels') {
+        if (mathTrack === 'mul_div') {
+          const lvl = MUL_DIV_LEVELS.find(l => l.id === overrideLevelId) || MUL_DIV_LEVELS[0];
+          // إذا اختار المعلم جدول 11 أو 12 يكون الحد الأقصى متاحاً تلقائياً عبر generateMulDivQuestions
+          return generateMulDivQuestions([lvl.table], mulDivOp, count, 4);
+        }
+        const lvl = ADD_SUB_LEVELS.find(l => l.id === overrideLevelId) || ADD_SUB_LEVELS[0];
+        return generateAddSubQuestions(lvl.config, count, 4);
+      }
+
       if (mathTrack === 'mul_div') {
         return generateMulDivQuestions(selectedTables, mulDivOp, count, 4);
       }
       return generateAddSubQuestions(addSubConfig, count, 4);
     },
-    [mathTrack, selectedTables, mulDivOp, addSubConfig]
+    [playStyle, mathTrack, selectedTables, mulDivOp, addSubConfig]
   );
 
-  // بدء المغامرة
-  const startAdventure = () => {
+  // إتمام المرحلة وحفظ التقدم وفتح الجدول/المستوى التالي
+  const recordSoloVictory = useCallback(
+    (stars: number) => {
+      if (levelRewardClaimedRef.current) return;
+      levelRewardClaimedRef.current = true;
+
+      const earnedCoins = soloCoinsRef.current;
+      const lvlId = playingLevelRef.current;
+
+      if (playStyleRef.current === 'levels' && lvlId !== null) {
+        const currentTrack = mathTrackRef.current;
+        setQuestProgress(prev => {
+          if (currentTrack === 'mul_div') {
+            const maxAllowed = prev.includeOptional1112 ? 11 : 9;
+            const prevMaxUnlocked = prev.unlockedMulDivLevel;
+            const nextUnlocked = Math.min(maxAllowed, Math.max(prevMaxUnlocked, lvlId + 1));
+            if (nextUnlocked > prevMaxUnlocked) {
+              const unlockedDef = MUL_DIV_LEVELS.find(l => l.id === nextUnlocked);
+              if (unlockedDef) {
+                setJustUnlockedLabel(`جدول ${toHindi(unlockedDef.table)} · ${unlockedDef.worldName}`);
+              }
+            } else {
+              setJustUnlockedLabel(null);
+            }
+            return {
+              ...prev,
+              unlockedMulDivLevel: nextUnlocked,
+              mulDivStars: {
+                ...prev.mulDivStars,
+                [lvlId]: Math.max(prev.mulDivStars[lvlId] || 0, stars)
+              },
+              totalCoins: prev.totalCoins + earnedCoins
+            };
+          } else {
+            const prevMaxUnlocked = prev.unlockedAddSubLevel;
+            const nextUnlocked = Math.min(6, Math.max(prevMaxUnlocked, lvlId + 1));
+            if (nextUnlocked > prevMaxUnlocked) {
+              const unlockedDef = ADD_SUB_LEVELS.find(l => l.id === nextUnlocked);
+              if (unlockedDef) {
+                setJustUnlockedLabel(`${unlockedDef.title} · ${unlockedDef.worldName}`);
+              }
+            } else {
+              setJustUnlockedLabel(null);
+            }
+            return {
+              ...prev,
+              unlockedAddSubLevel: nextUnlocked,
+              addSubStars: {
+                ...prev.addSubStars,
+                [lvlId]: Math.max(prev.addSubStars[lvlId] || 0, stars)
+              },
+              totalCoins: prev.totalCoins + earnedCoins
+            };
+          }
+        });
+      } else {
+        setJustUnlockedLabel(null);
+        setQuestProgress(prev => ({
+          ...prev,
+          totalCoins: prev.totalCoins + earnedCoins
+        }));
+      }
+
+      onStageComplete?.(stars);
+    },
+    [onStageComplete]
+  );
+
+  // بدء المغامرة (يدعم بدء مستوى محدد مباشرة من الخريطة أو الانتقال من شاشة الفوز)
+  const startAdventure = (overrideLevelId?: number) => {
     sounds.playTap();
     setMistakes([]);
+    setJustUnlockedLabel(null);
+    levelRewardClaimedRef.current = false;
 
-    if (playerMode === 'solo') {
-      const qs = buildQuestionsList(chestCount);
+    const effectiveStyle = overrideLevelId !== undefined ? 'levels' : playStyle;
+    const effectiveMode: PlayerMode = effectiveStyle === 'levels' ? 'solo' : playerMode;
+    const chosenLevelId =
+      effectiveStyle === 'levels' ? (overrideLevelId ?? activeLevelId) : null;
+
+    if (effectiveStyle === 'levels' && chosenLevelId !== null) {
+      setPlayStyle('levels');
+      setPlayerMode('solo');
+      setActiveLevelId(chosenLevelId);
+      setPlayingLevelId(chosenLevelId);
+    } else {
+      setPlayingLevelId(null);
+    }
+
+    const levelChestTotal: ChestCount =
+      effectiveStyle === 'levels'
+        ? mathTrack === 'mul_div'
+          ? 10
+          : 9
+        : chestCount;
+
+    if (effectiveMode === 'solo') {
+      const qs = buildQuestionsList(levelChestTotal, chosenLevelId);
       const world = buildAdventureWorld(qs);
       heroPosRef.current = { x: 130, y: 450 };
       walkTargetRef.current = null;
@@ -935,15 +1243,32 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
       worldCoinsRef.current = world.coins;
       setActiveChestId(null);
       setSoloCoinsCount(0);
+      soloCoinsRef.current = 0;
       setSoloStreak(0);
       setSoloMaxStreak(0);
+
+      let introBanner = 'الفصل ١: تمشَّ في القرية وافتح صناديقها لفتح جسر الوادي!';
+      if (effectiveStyle === 'levels' && chosenLevelId !== null) {
+        if (mathTrack === 'mul_div') {
+          const lvl = MUL_DIV_LEVELS.find(l => l.id === chosenLevelId);
+          if (lvl) {
+            introBanner = `المستوى ${toHindi(lvl.id)} (${lvl.worldName}): افتح صناديق جدول ${toHindi(lvl.table)} للوصول للتاج!`;
+          }
+        } else {
+          const lvl = ADD_SUB_LEVELS.find(l => l.id === chosenLevelId);
+          if (lvl) {
+            introBanner = `المستوى ${toHindi(lvl.id)} (${lvl.title}): افتح جميع الصناديق لفتح المستوى التالي!`;
+          }
+        }
+      }
+
       setNearNpc(STORY_NPCS[0]);
-      setStoryBanner('الفصل ١: تمشَّ في القرية وافتح صناديقها لفتح جسر الوادي!');
+      setStoryBanner(introBanner);
       setPhase('playing');
       playQuestAudio('unlock', soundEnabled);
     } else {
-      const q1 = buildQuestionsList(chestCount);
-      const q2 = buildQuestionsList(chestCount);
+      const q1 = buildQuestionsList(chestCount, null);
+      const q2 = buildQuestionsList(chestCount, null);
       const initialDual: [DualAdventureState, DualAdventureState] = [
         {
           name: p1Name.trim() || 'البطل ١',
@@ -1154,7 +1479,7 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
           const firstTryCount = currentChests.filter(c => c.firstTry).length;
           const ratio = currentChests.length > 0 ? firstTryCount / currentChests.length : 1;
           const stars = ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : 1;
-          onStageComplete?.(stars);
+          recordSoloVictory(stars);
           setPhase('finished');
           return;
         }
@@ -1165,7 +1490,7 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [phase, playerMode, soundEnabled, onStageComplete]);
+  }, [phase, playerMode, soundEnabled, recordSoloVictory]);
 
   // حلقة المشي في الوضع الزوجي (١ ضد ١ — يمشي اللاعب تلقائياً للصندوق الذي نقره)
   useEffect(() => {
@@ -1407,10 +1732,55 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
     }
   };
 
+  // بيانات المستوى الحالي إذا كان في طور المستويات
+  const currentMulDivDef =
+    mathTrack === 'mul_div' && playingLevelId
+      ? MUL_DIV_LEVELS.find(l => l.id === playingLevelId) || null
+      : null;
+  const currentAddSubDef =
+    mathTrack === 'add_sub' && playingLevelId
+      ? ADD_SUB_LEVELS.find(l => l.id === playingLevelId) || null
+      : null;
+
+  const currentZone1Gradient =
+    currentMulDivDef?.zone1Class ||
+    currentAddSubDef?.zone1Class ||
+    'from-emerald-600 via-green-600 to-emerald-700';
+
+  const getActiveLevelLabel = (): string | null => {
+    if (playStyle !== 'levels' || !playingLevelId) return null;
+    if (mathTrack === 'mul_div' && currentMulDivDef) {
+      return `المستوى ${toHindi(currentMulDivDef.id)} · جدول ${toHindi(currentMulDivDef.table)}`;
+    }
+    if (mathTrack === 'add_sub' && currentAddSubDef) {
+      return `المستوى ${toHindi(currentAddSubDef.id)} · ${currentAddSubDef.title}`;
+    }
+    return null;
+  };
+
+  const getNextPlayableLevelId = (): number | null => {
+    if (playStyle !== 'levels' || !playingLevelId) return null;
+    if (mathTrack === 'mul_div') {
+      const maxId = questProgress.includeOptional1112 ? 11 : 9;
+      return playingLevelId < maxId ? playingLevelId + 1 : null;
+    }
+    return playingLevelId < 6 ? playingLevelId + 1 : null;
+  };
+
   // =========================================================================
-  // شاشة الإعداد والتخصيص
+  // شاشة الإعداد والتخصيص وخريطة فتح الجداول
   // =========================================================================
   if (phase === 'setup') {
+    const selectedMulDivDef = MUL_DIV_LEVELS.find(l => l.id === activeLevelId) || MUL_DIV_LEVELS[0];
+    const selectedAddSubDef = ADD_SUB_LEVELS.find(l => l.id === activeLevelId) || ADD_SUB_LEVELS[0];
+    const coreMulDivLevels = MUL_DIV_LEVELS.filter(l => !l.optional);
+    const optionalMulDivLevels = MUL_DIV_LEVELS.filter(l => l.optional);
+
+    const unlockedCountText =
+      mathTrack === 'mul_div'
+        ? `${toHindi(Math.min(questProgress.teacherUnlockedAll ? 9 : questProgress.unlockedMulDivLevel, 9))} من ${toHindi(9)}`
+        : `${toHindi(questProgress.teacherUnlockedAll ? 6 : questProgress.unlockedAddSubLevel)} من ${toHindi(6)}`;
+
     return (
       <div
         ref={containerRef}
@@ -1426,20 +1796,25 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
                 sounds.playTap();
                 onBack();
               }}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
               <ArrowRight className="w-3.5 h-3.5" />
               <span>{backLabel}</span>
             </button>
             <div className="flex items-center gap-2">
-              <Crown className="w-4 h-4 text-amber-400" />
+              <Crown className="w-4 h-4 text-amber-400 shrink-0" />
               <h1 className="text-sm sm:text-base font-black text-white font-['El_Messiri',serif] whitespace-nowrap">
                 مرحلة {toHindi(stageNumber)} · مغامرة كنوز روبلوكس
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-300 font-bold tabular-nums">
+              <span className="text-amber-400 font-mono">{toHindi(questProgress.totalCoins)} R$</span>
+              <span aria-hidden="true" className="text-slate-600">·</span>
+              <span>المراحل المفتوحة: {unlockedCountText}</span>
+            </div>
             <button
               type="button"
               onClick={toggleFullscreen}
@@ -1457,53 +1832,89 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
           </div>
         </header>
 
-        <main className="relative z-10 flex-1 flex items-center justify-center p-3 sm:p-5 overflow-hidden">
-          <div className="w-full max-w-5xl bg-slate-900/95 border border-slate-800 rounded-2xl p-3 sm:p-5 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-between space-y-3">
-              {/* تعريف القصة */}
-              <div className="bg-slate-950/80 border border-emerald-500/30 rounded-xl p-2.5 text-xs text-slate-200 leading-relaxed">
-                <span className="text-amber-300 font-black">قصة المغامرة: </span>
-                تمشَّ بشخصيتك بحرية عبر قرية المكعبات ووادي الكريستال نحو قلعة التاج، افتح صناديق الكنز وحل المسائل لتفتح البوابات المغلقة وتحصد التاج!
-              </div>
-
-              {/* اختيار فردي أو زوجي */}
-              <div className="grid grid-cols-2 gap-2">
+        <main className="relative z-10 flex-1 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="w-full max-w-6xl bg-slate-900/95 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            {/* العمود الأيمن: نمط المغامرة والشخصية */}
+            <div className="lg:col-span-5 flex flex-col justify-between space-y-2.5">
+              {/* التبديل بين طور المستويات وطور اللعب الحر/الثنائي */}
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800">
                 <button
                   type="button"
                   onClick={() => {
                     sounds.playTap();
+                    setPlayStyle('levels');
                     setPlayerMode('solo');
                   }}
-                  className={`py-2.5 px-3 rounded-xl border font-black text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                    playerMode === 'solo'
-                      ? 'bg-sky-500 text-slate-950 border-sky-300 shadow-lg shadow-sky-500/25'
-                      : 'bg-slate-950/70 text-slate-300 border-slate-800 hover:bg-slate-800'
+                  className={`py-2 px-2 rounded-lg font-black text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                    playStyle === 'levels'
+                      ? 'bg-emerald-500 text-slate-950 shadow'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-900'
                   }`}
                 >
-                  <User className="w-4 h-4" />
-                  <span>مغامرة فردية مفتوحة</span>
+                  <MapIcon className="w-3.5 h-3.5" />
+                  <span>مستويات وفتح الجداول</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     sounds.playTap();
-                    setPlayerMode('dual');
+                    setPlayStyle('free');
                   }}
-                  className={`py-2.5 px-3 rounded-xl border font-black text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                    playerMode === 'dual'
-                      ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-lg shadow-amber-500/25'
-                      : 'bg-slate-950/70 text-slate-300 border-slate-800 hover:bg-slate-800'
+                  className={`py-2 px-2 rounded-lg font-black text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                    playStyle === 'free'
+                      ? 'bg-amber-500 text-slate-950 shadow'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-900'
                   }`}
                 >
-                  <Users className="w-4 h-4" />
-                  <span>سباق الصناديق (١ ضد ١)</span>
+                  <Users className="w-3.5 h-3.5" />
+                  <span>لعب حر / ثنائي (١ ضد ١)</span>
                 </button>
               </div>
 
-              {/* تخصيص الشخصية */}
+              {/* وضع فردي أو زوجي عند اختيار اللعب الحر */}
+              {playStyle === 'free' ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sounds.playTap();
+                      setPlayerMode('solo');
+                    }}
+                    className={`py-2 px-3 rounded-xl border font-black text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                      playerMode === 'solo'
+                        ? 'bg-sky-500 text-slate-950 border-sky-300'
+                        : 'bg-slate-950/70 text-slate-300 border-slate-800 hover:bg-slate-800'
+                    }`}
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    <span>مغامرة فردية حرة</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sounds.playTap();
+                      setPlayerMode('dual');
+                    }}
+                    className={`py-2 px-3 rounded-xl border font-black text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                      playerMode === 'dual'
+                        ? 'bg-amber-500 text-slate-950 border-amber-300'
+                        : 'bg-slate-950/70 text-slate-300 border-slate-800 hover:bg-slate-800'
+                    }`}
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>سباق الصناديق (١ ضد ١)</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 leading-relaxed">
+                  افتح صناديق الجدول الحالي عبر ٣ مناطق للوصول إلى التاج الذهبي وفتح الجدول التالي تلقائياً داخل اللعبة.
+                </div>
+              )}
+
+              {/* تخصيص الشخصية ومكافآت الفتح */}
               <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex items-center gap-3">
-                <div className="relative w-24 h-28 rounded-xl bg-gradient-to-b from-emerald-500/25 to-sky-900/40 border border-emerald-400/30 flex items-center justify-center shrink-0 overflow-hidden">
-                  <RobloxAvatarSvg skin={p1Skin} accessory={p1Accessory} pose="walking" size={74} />
+                <div className="relative w-22 h-26 rounded-xl bg-gradient-to-b from-emerald-500/20 to-sky-900/40 border border-emerald-400/30 flex items-center justify-center shrink-0 overflow-hidden">
+                  <RobloxAvatarSvg skin={p1Skin} accessory={p1Accessory} pose="walking" size={70} />
                 </div>
 
                 <div className="flex-1 space-y-2 min-w-0">
@@ -1516,7 +1927,7 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
                       placeholder="اسم البطل ١"
                       className="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-sky-400"
                     />
-                    {playerMode === 'dual' && (
+                    {playStyle === 'free' && playerMode === 'dual' && (
                       <input
                         type="text"
                         value={p2Name}
@@ -1531,127 +1942,431 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
                   <div className="flex items-center gap-1">
                     <span className="text-[10px] font-bold text-slate-400 shrink-0">الشخصية:</span>
                     <div className="grid grid-cols-4 gap-1 flex-1">
-                      {(Object.keys(SKIN_PALETTES) as ObbySkinId[]).map(sId => (
-                        <button
-                          key={sId}
-                          type="button"
-                          onClick={() => {
-                            sounds.playTap();
-                            setP1Skin(sId);
-                          }}
-                          className={`py-1 rounded-md text-[10px] font-black border cursor-pointer ${
-                            p1Skin === sId
-                              ? 'bg-sky-500/25 border-sky-400 text-sky-200'
-                              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          {SKIN_PALETTES[sId].label}
-                        </button>
-                      ))}
+                      {(Object.keys(SKIN_PALETTES) as ObbySkinId[]).map(sId => {
+                        const unlocked = isSkinUnlocked(sId);
+                        return (
+                          <button
+                            key={sId}
+                            type="button"
+                            disabled={!unlocked}
+                            title={unlocked ? SKIN_PALETTES[sId].label : `يُفتح عند: ${SKIN_PALETTES[sId].unlockHint}`}
+                            onClick={() => {
+                              if (!unlocked) return;
+                              sounds.playTap();
+                              setP1Skin(sId);
+                            }}
+                            className={`py-1 px-1 rounded-md text-[10px] font-black border flex items-center justify-center gap-0.5 whitespace-nowrap ${
+                              !unlocked
+                                ? 'bg-slate-900/50 border-slate-800/70 text-slate-600 cursor-not-allowed'
+                                : p1Skin === sId
+                                ? 'bg-sky-500/25 border-sky-400 text-sky-200 cursor-pointer'
+                                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white cursor-pointer'
+                            }`}
+                          >
+                            {!unlocked && <Lock className="w-2.5 h-2.5 shrink-0" />}
+                            <span>{SKIN_PALETTES[sId].label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1">
                     <span className="text-[10px] font-bold text-slate-400 shrink-0">الإضافة:</span>
                     <div className="grid grid-cols-4 gap-1 flex-1">
-                      {ACCESSORIES.map(acc => (
-                        <button
-                          key={acc.id}
-                          type="button"
-                          onClick={() => {
-                            sounds.playTap();
-                            setP1Accessory(acc.id);
-                          }}
-                          className={`py-1 rounded-md text-[10px] font-black border cursor-pointer ${
-                            p1Accessory === acc.id
-                              ? 'bg-amber-500/25 border-amber-400 text-amber-200'
-                              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          {acc.label}
-                        </button>
-                      ))}
+                      {ACCESSORIES.map(acc => {
+                        const unlocked = isAccessoryUnlocked(acc.id);
+                        return (
+                          <button
+                            key={acc.id}
+                            type="button"
+                            disabled={!unlocked}
+                            title={unlocked ? acc.label : `يُفتح عند: ${acc.unlockHint}`}
+                            onClick={() => {
+                              if (!unlocked) return;
+                              sounds.playTap();
+                              setP1Accessory(acc.id);
+                            }}
+                            className={`py-1 px-1 rounded-md text-[10px] font-black border flex items-center justify-center gap-0.5 whitespace-nowrap ${
+                              !unlocked
+                                ? 'bg-slate-900/50 border-slate-800/70 text-slate-600 cursor-not-allowed'
+                                : p1Accessory === acc.id
+                                ? 'bg-amber-500/25 border-amber-400 text-amber-200 cursor-pointer'
+                                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white cursor-pointer'
+                            }`}
+                          >
+                            {!unlocked && <Lock className="w-2.5 h-2.5 shrink-0" />}
+                            <span>{acc.label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* عدد الصناديق + شخصية اللاعب ٢ */}
-              <div className="grid grid-cols-2 gap-2">
-                <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-2 space-y-1">
-                  <span className="text-[10px] font-black text-slate-400 block">عدد صناديق الكنز:</span>
-                  <div className="grid grid-cols-3 gap-1">
-                    {([6, 9, 12] as ChestCount[]).map(cnt => (
-                      <button
-                        key={cnt}
-                        type="button"
-                        onClick={() => {
-                          sounds.playTap();
-                          setChestCount(cnt);
-                        }}
-                        className={`py-1 rounded-lg text-xs font-mono font-black border cursor-pointer ${
-                          chestCount === cnt
-                            ? 'bg-amber-500 text-slate-950 border-amber-300'
-                            : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
-                        }`}
-                      >
-                        {toHindi(cnt)} صناديق
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {playerMode === 'dual' ? (
+              {/* إعدادات الصناديق أو شخصية اللاعب ٢ */}
+              {playStyle === 'free' ? (
+                <div className="grid grid-cols-2 gap-2">
                   <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-2 space-y-1">
-                    <span className="text-[10px] font-black text-slate-400 block">شخصية اللاعب ٢:</span>
-                    <div className="grid grid-cols-4 gap-1">
-                      {(Object.keys(SKIN_PALETTES) as ObbySkinId[]).map(sId => (
+                    <span className="text-[10px] font-black text-slate-400 block">عدد صناديق الكنز:</span>
+                    <div className="grid grid-cols-3 gap-1">
+                      {([6, 9, 12] as ChestCount[]).map(cnt => (
                         <button
-                          key={sId}
+                          key={cnt}
                           type="button"
                           onClick={() => {
                             sounds.playTap();
-                            setP2Skin(sId);
+                            setChestCount(cnt);
                           }}
-                          className={`py-1 rounded-lg text-[10px] font-black border cursor-pointer ${
-                            p2Skin === sId
-                              ? 'bg-rose-500 text-white border-rose-300'
+                          className={`py-1 rounded-lg text-xs font-mono font-black border cursor-pointer ${
+                            chestCount === cnt
+                              ? 'bg-amber-500 text-slate-950 border-amber-300'
                               : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
                           }`}
                         >
-                          {SKIN_PALETTES[sId].label}
+                          {toHindi(cnt)} صناديق
                         </button>
                       ))}
                     </div>
                   </div>
-                ) : (
-                  <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-2 flex flex-col justify-center text-[10px] font-bold text-slate-300">
-                    <span>التحكم: الأسهم / WASD</span>
-                    <span className="text-sky-300 mt-0.5">أو المس أي صندوق أو طريق للمشي إليه!</span>
-                  </div>
-                )}
-              </div>
+
+                  {playerMode === 'dual' ? (
+                    <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-2 space-y-1">
+                      <span className="text-[10px] font-black text-slate-400 block">شخصية اللاعب ٢:</span>
+                      <div className="grid grid-cols-4 gap-1">
+                        {(Object.keys(SKIN_PALETTES) as ObbySkinId[]).map(sId => (
+                          <button
+                            key={sId}
+                            type="button"
+                            onClick={() => {
+                              sounds.playTap();
+                              setP2Skin(sId);
+                            }}
+                            className={`py-1 rounded-lg text-[10px] font-black border cursor-pointer ${
+                              p2Skin === sId
+                                ? 'bg-rose-500 text-white border-rose-300'
+                                : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+                            }`}
+                          >
+                            {SKIN_PALETTES[sId].label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-2 flex flex-col justify-center text-[10px] font-bold text-slate-300">
+                      <span>التحكم: الأسهم / WASD</span>
+                      <span className="text-sky-300 mt-0.5">أو المس أي صندوق أو طريق للمشي إليه</span>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2 text-[11px] font-bold text-slate-300">
+                  <span>التحكم: الأسهم / WASD أو باللمس</span>
+                  <span className="text-emerald-300 font-mono tabular-nums">
+                    {mathTrack === 'mul_div' ? '١٠ صناديق لكل جدول' : '٩ صناديق للمرحلة'}
+                  </span>
+                </div>
+              )}
             </div>
 
-            <div className="lg:col-span-6 flex flex-col justify-between space-y-3">
-              <MathTopicSetup
-                mathTrack={mathTrack}
-                onChangeTrack={setMathTrack}
-                mulDivOp={mulDivOp}
-                onChangeMulDivOp={setMulDivOp}
-                selectedTables={selectedTables}
-                onChangeTables={setSelectedTables}
-                addSubConfig={addSubConfig}
-                onChangeAddSubConfig={setAddSubConfig}
-              />
+            {/* العمود الأيسر: خريطة المستويات وفتح الجداول أو إعدادات اللعب الحر */}
+            <div className="lg:col-span-7 flex flex-col justify-between space-y-2.5">
+              {playStyle === 'levels' ? (
+                <>
+                  {/* اختيار المسار ونوع العملية */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sounds.playTap();
+                          setMathTrack('mul_div');
+                          setActiveLevelId(
+                            Math.min(
+                              questProgress.unlockedMulDivLevel,
+                              questProgress.includeOptional1112 ? 11 : 9
+                            )
+                          );
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer whitespace-nowrap ${
+                          mathTrack === 'mul_div'
+                            ? 'bg-indigo-600 text-white'
+                            : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                        }`}
+                      >
+                        الضرب والقسمة
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sounds.playTap();
+                          setMathTrack('add_sub');
+                          setActiveLevelId(Math.min(questProgress.unlockedAddSubLevel, 6));
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer whitespace-nowrap ${
+                          mathTrack === 'add_sub'
+                            ? 'bg-indigo-600 text-white'
+                            : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                        }`}
+                      >
+                        الجمع والطرح
+                      </button>
+                    </div>
+
+                    {mathTrack === 'mul_div' && (
+                      <div className="flex items-center gap-1">
+                        {[
+                          { id: 'multi', label: 'ضرب (×)' },
+                          { id: 'divi', label: 'قسمة (÷)' },
+                          { id: 'mixed', label: 'مختلط' }
+                        ].map(op => (
+                          <button
+                            key={op.id}
+                            type="button"
+                            onClick={() => {
+                              sounds.playTap();
+                              setMulDivOp(op.id as MulDivOpMode);
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer whitespace-nowrap ${
+                              mulDivOp === op.id
+                                ? 'bg-amber-500 text-slate-950'
+                                : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                            }`}
+                          >
+                            {op.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* شبكة المستويات */}
+                  {mathTrack === 'mul_div' ? (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-3 gap-2">
+                        {coreMulDivLevels.map(lvl => {
+                          const unlocked = isLevelUnlocked('mul_div', lvl.id);
+                          const stars = questProgress.mulDivStars[lvl.id] || 0;
+                          const isSelected = activeLevelId === lvl.id;
+                          return (
+                            <button
+                              key={lvl.id}
+                              type="button"
+                              disabled={!unlocked}
+                              onClick={() => {
+                                if (!unlocked) return;
+                                sounds.playTap();
+                                setActiveLevelId(lvl.id);
+                              }}
+                              className={`relative p-2.5 rounded-xl border text-right transition-all ${
+                                !unlocked
+                                  ? 'bg-slate-950/60 border-slate-800/80 text-slate-500 cursor-not-allowed opacity-70'
+                                  : isSelected
+                                  ? 'bg-emerald-500/20 border-emerald-400 text-white shadow-lg shadow-emerald-500/15 cursor-pointer'
+                                  : 'bg-slate-950/85 border-slate-800 hover:border-slate-600 text-slate-200 cursor-pointer'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[11px] font-mono font-black text-amber-300">
+                                  مستوى {toHindi(lvl.id)}
+                                </span>
+                                {unlocked ? (
+                                  stars > 0 ? (
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                  ) : (
+                                    <Unlock className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                                  )
+                                ) : (
+                                  <Lock className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                                )}
+                              </div>
+                              <div className="text-sm sm:text-base font-black mt-0.5 whitespace-nowrap">
+                                جدول {toHindi(lvl.table)}
+                              </div>
+                              <div className="text-[10px] text-slate-400 truncate">{lvl.worldName}</div>
+                              <div className="flex items-center gap-0.5 mt-1">
+                                {[1, 2, 3].map(s => (
+                                  <Star
+                                    key={s}
+                                    className={`w-3 h-3 ${
+                                      s <= stars ? 'text-amber-400 fill-amber-400' : 'text-slate-700'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* خيار جدولي ١١ و١٢ الاختياري */}
+                      <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={questProgress.includeOptional1112}
+                            onChange={e => {
+                              const checked = e.target.checked;
+                              sounds.playTap();
+                              setQuestProgress(prev => ({
+                                ...prev,
+                                includeOptional1112: checked
+                              }));
+                              if (!checked && activeLevelId > 9) {
+                                setActiveLevelId(9);
+                              }
+                            }}
+                            className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
+                          />
+                          <span>تفعيل جداول التحدي الاختيارية (١١ و١٢)</span>
+                        </label>
+
+                        {questProgress.includeOptional1112 && (
+                          <div className="flex items-center gap-1.5">
+                            {optionalMulDivLevels.map(lvl => {
+                              const unlocked = isLevelUnlocked('mul_div', lvl.id);
+                              const isSelected = activeLevelId === lvl.id;
+                              return (
+                                <button
+                                  key={lvl.id}
+                                  type="button"
+                                  disabled={!unlocked}
+                                  onClick={() => {
+                                    if (!unlocked) return;
+                                    sounds.playTap();
+                                    setActiveLevelId(lvl.id);
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg border text-xs font-black flex items-center gap-1 whitespace-nowrap ${
+                                    !unlocked
+                                      ? 'bg-slate-900 border-slate-800 text-slate-500 cursor-not-allowed'
+                                      : isSelected
+                                      ? 'bg-amber-500 text-slate-950 border-amber-300 cursor-pointer'
+                                      : 'bg-slate-900 border-slate-700 text-amber-300 hover:border-amber-400 cursor-pointer'
+                                  }`}
+                                >
+                                  {!unlocked && <Lock className="w-3 h-3" />}
+                                  <span>جدول {toHindi(lvl.table)}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {ADD_SUB_LEVELS.map(lvl => {
+                        const unlocked = isLevelUnlocked('add_sub', lvl.id);
+                        const stars = questProgress.addSubStars[lvl.id] || 0;
+                        const isSelected = activeLevelId === lvl.id;
+                        return (
+                          <button
+                            key={lvl.id}
+                            type="button"
+                            disabled={!unlocked}
+                            onClick={() => {
+                              if (!unlocked) return;
+                              sounds.playTap();
+                              setActiveLevelId(lvl.id);
+                            }}
+                            className={`p-3 rounded-xl border text-right transition-all ${
+                              !unlocked
+                                ? 'bg-slate-950/60 border-slate-800/80 text-slate-500 cursor-not-allowed opacity-70'
+                                : isSelected
+                                ? 'bg-emerald-500/20 border-emerald-400 text-white shadow-lg shadow-emerald-500/15 cursor-pointer'
+                                : 'bg-slate-950/85 border-slate-800 hover:border-slate-600 text-slate-200 cursor-pointer'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[11px] font-mono font-black text-amber-300">
+                                مستوى {toHindi(lvl.id)}
+                              </span>
+                              {unlocked ? (
+                                stars > 0 ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                ) : (
+                                  <Unlock className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                                )
+                              ) : (
+                                <Lock className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                              )}
+                            </div>
+                            <div className="text-sm font-black mt-1">{lvl.title}</div>
+                            <div className="text-[10px] text-slate-400">{lvl.worldName}</div>
+                            <div className="flex items-center gap-0.5 mt-1.5">
+                              {[1, 2, 3].map(s => (
+                                <Star
+                                  key={s}
+                                  className={`w-3 h-3 ${
+                                    s <= stars ? 'text-amber-400 fill-amber-400' : 'text-slate-700'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* شريط أدوات المعلم وإعادة التقدم */}
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sounds.playTap();
+                        setQuestProgress(prev => ({
+                          ...prev,
+                          teacherUnlockedAll: !prev.teacherUnlockedAll
+                        }));
+                      }}
+                      className="hover:text-amber-300 underline underline-offset-4 cursor-pointer"
+                    >
+                      {questProgress.teacherUnlockedAll
+                        ? 'إرجاع وضع التدرج الطبيعي'
+                        : 'فتح جميع المستويات (للمعلم)'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sounds.playTap();
+                        setQuestProgress(DEFAULT_PROGRESS);
+                        setActiveLevelId(1);
+                      }}
+                      className="hover:text-rose-300 underline underline-offset-4 cursor-pointer"
+                    >
+                      إعادة ضبط التقدم
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <MathTopicSetup
+                  mathTrack={mathTrack}
+                  onChangeTrack={setMathTrack}
+                  mulDivOp={mulDivOp}
+                  onChangeMulDivOp={setMulDivOp}
+                  selectedTables={selectedTables}
+                  onChangeTables={setSelectedTables}
+                  addSubConfig={addSubConfig}
+                  onChangeAddSubConfig={setAddSubConfig}
+                />
+              )}
 
               <button
                 type="button"
-                onClick={startAdventure}
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-400 via-sky-400 to-amber-400 hover:brightness-105 text-slate-950 font-black text-base shadow-xl shadow-emerald-500/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+                onClick={() => startAdventure()}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-400 via-sky-400 to-amber-400 hover:brightness-105 text-slate-950 font-black text-base shadow-xl shadow-emerald-500/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
                 <Play className="w-5 h-5 fill-current" />
-                <span>ابدأ رحلة البحث عن الكنوز</span>
+                <span>
+                  {playStyle === 'levels'
+                    ? mathTrack === 'mul_div'
+                      ? `ابدأ المستوى ${toHindi(selectedMulDivDef.id)}: جدول ${toHindi(selectedMulDivDef.table)}`
+                      : `ابدأ المستوى ${toHindi(selectedAddSubDef.id)}: ${selectedAddSubDef.title}`
+                    : 'ابدأ رحلة البحث عن الكنوز'}
+                </span>
               </button>
             </div>
           </div>
@@ -1659,9 +2374,7 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
 
         <footer className="relative z-10 py-1.5 text-center border-t border-slate-900 bg-slate-950/80 shrink-0">
           <span className="text-[11px] text-slate-300 font-bold">
-            <span className="text-amber-400 font-black">مدارس رياض الإبداع</span>
-            <span className="mx-2 text-slate-600">•</span>
-            <span>أ/ أسامة إبراهيم</span>
+            <span className="text-amber-400 font-black">أ/ أسامة إبراهيم</span>
           </span>
         </footer>
       </div>
@@ -1669,13 +2382,21 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
   }
 
   // =========================================================================
-  // شاشة نهاية المغامرة والتتويج
+  // شاشة نهاية المغامرة والتتويج مع الانتقال المباشر للجدول التالي
   // =========================================================================
   if (phase === 'finished') {
     const firstTryCount = chests.filter(c => c.firstTry).length;
     const ratio = chests.length > 0 ? firstTryCount / chests.length : 1;
     const soloStars = ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : 1;
     const soloAcc = chests.length > 0 ? Math.round((firstTryCount / chests.length) * 100) : 100;
+
+    const nextLevelId = getNextPlayableLevelId();
+    const nextLevelLabel =
+      nextLevelId !== null
+        ? mathTrack === 'mul_div'
+          ? `الانتقال إلى جدول ${toHindi(MUL_DIV_LEVELS.find(l => l.id === nextLevelId)?.table || nextLevelId)}`
+          : `الانتقال إلى: ${ADD_SUB_LEVELS.find(l => l.id === nextLevelId)?.title || ''}`
+        : null;
 
     return (
       <div
@@ -1702,10 +2423,19 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
                   ? `أحسنت يا ${p1Name}! استعدت تاج الكنوز!`
                   : `بطل المغامرة: ${dualWinner === 1 ? p1Name : p2Name}`}
               </h2>
-              <span className="text-xs text-slate-300 font-bold">
-                اكتملت القصة بفتح جميع الصناديق والوصول إلى التاج الملكي
+              <span className="text-xs text-slate-300 font-bold mt-0.5">
+                {getActiveLevelLabel()
+                  ? `تم إتمام ${getActiveLevelLabel()} بنجاح`
+                  : 'اكتملت القصة بفتح جميع الصناديق والوصول إلى التاج الملكي'}
               </span>
             </div>
+
+            {justUnlockedLabel && (
+              <div className="bg-emerald-500/15 border border-emerald-400/50 rounded-xl px-4 py-2 text-xs sm:text-sm font-black text-emerald-200 flex items-center justify-center gap-2">
+                <Unlock className="w-4 h-4 text-emerald-300 shrink-0" />
+                <span>تم فتح مرحلة جديدة: {justUnlockedLabel}</span>
+              </div>
+            )}
 
             {playerMode === 'solo' ? (
               <>
@@ -1722,11 +2452,11 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
                   ))}
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-3 gap-2.5 tabular-nums">
                   <div className="bg-slate-950/85 border border-slate-800 rounded-xl p-2.5">
-                    <span className="text-[11px] text-slate-400 font-bold block">عملات روبكس</span>
+                    <span className="text-[11px] text-slate-400 font-bold block">عملات هذه الجولة</span>
                     <span className="text-lg font-black font-mono text-amber-400">
-                      {toHindi(soloCoinsCount)}
+                      +{toHindi(soloCoinsCount)}
                     </span>
                   </div>
                   <div className="bg-slate-950/85 border border-slate-800 rounded-xl p-2.5">
@@ -1736,9 +2466,9 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
                     </span>
                   </div>
                   <div className="bg-slate-950/85 border border-slate-800 rounded-xl p-2.5">
-                    <span className="text-[11px] text-slate-400 font-bold block">أعلى تتابع</span>
+                    <span className="text-[11px] text-slate-400 font-bold block">رصيدك الكلي</span>
                     <span className="text-lg font-black font-mono text-sky-400">
-                      {toHindi(soloMaxStreak)}
+                      {toHindi(questProgress.totalCoins)} R$
                     </span>
                   </div>
                 </div>
@@ -1788,26 +2518,36 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
             )}
 
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {nextLevelId !== null && nextLevelLabel && (
+                <button
+                  type="button"
+                  onClick={() => startAdventure(nextLevelId)}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-400 hover:brightness-105 text-slate-950 font-black text-sm flex items-center gap-1.5 cursor-pointer shadow-lg shadow-emerald-500/25 whitespace-nowrap"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>{nextLevelLabel}</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={startAdventure}
-                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm flex items-center gap-1.5 cursor-pointer"
+                onClick={() => startAdventure(playingLevelId ?? undefined)}
+                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>مغامرة جديدة</span>
+                <span>إعادة المرحلة</span>
               </button>
               <button
                 type="button"
                 onClick={() => setPhase('setup')}
-                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Settings className="w-4 h-4" />
-                <span>الإعدادات</span>
+                <MapIcon className="w-4 h-4" />
+                <span>خريطة الجداول</span>
               </button>
               <button
                 type="button"
                 onClick={onBack}
-                className="px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-700 font-bold text-sm flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-700 font-bold text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <ArrowRight className="w-4 h-4" />
                 <span>{backLabel}</span>
@@ -1827,6 +2567,7 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
   const zone2Unlocked = chests.filter(c => c.zone === 2).every(c => c.opened);
   const allChestsUnlocked = chests.length > 0 && openedChestsCount === chests.length;
   const activeChest = chests.find(c => c.id === activeChestId) || null;
+  const activeLevelText = getActiveLevelLabel();
 
   // حساب موقع الكاميرا لتتبع البطل بسلاسة داخل العالم الفردي
   const camX = Math.max(0, Math.min(WORLD_W - viewportSize.w, heroPos.x - viewportSize.w / 2));
@@ -1846,10 +2587,10 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
             className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <ArrowRight className="w-3.5 h-3.5" />
-            <span>إعدادات</span>
+            <span>خريطة الجداول</span>
           </button>
           <span className="text-xs sm:text-sm font-black text-amber-300 font-['El_Messiri',serif] whitespace-nowrap">
-            مغامرة كنوز روبلوكس
+            {activeLevelText || 'مغامرة كنوز روبلوكس'}
           </span>
         </div>
 
@@ -1936,10 +2677,10 @@ export const RobloxObbyGame: React.FC<RobloxObbyGameProps> = ({
             }}
             className="absolute top-0 left-0 will-change-transform"
           >
-            {/* المنطقة ١: قرية المكعبات الخضراء (x: 0..820) */}
+            {/* المنطقة ١: تتغير ألوانها حسب عالم الجدول الحالي */}
             <div
               style={{ left: 0, top: 0, width: ZONE1_MAX_X, height: WORLD_H }}
-              className="absolute bg-gradient-to-br from-emerald-600 via-green-600 to-emerald-700"
+              className={`absolute bg-gradient-to-br ${currentZone1Gradient}`}
             >
               {/* نقش مربعات العشب بنمط روبلوكس */}
               <div

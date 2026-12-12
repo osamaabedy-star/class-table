@@ -565,7 +565,9 @@ function detectGamesOnlyRoute(): {
       'brick-breaker': 'brick_breaker',
       'brick_breaker': 'brick_breaker',
       'roblox-obby': 'roblox_obby',
-      'roblox_obby': 'roblox_obby'
+      'roblox_obby': 'roblox_obby',
+      'azzouz-jump': 'azzouz_jump',
+      'azzouz_jump': 'azzouz_jump'
     };
 
     const isGamesPath = path === '/games' || path.startsWith('/games/');

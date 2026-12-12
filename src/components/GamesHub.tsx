@@ -35,6 +35,7 @@ import { FrogHopGame } from './FrogHopGame';
 import { TugOfWarGame } from './TugOfWarGame';
 import { BrickBreakerGame } from './BrickBreakerGame';
 import { RobloxObbyGame } from './RobloxObbyGame';
+import { AzzouzJumpGame } from './AzzouzJumpGame';
 
 import stageCarRaceImg from '../assets/images/stage_car_race_art_1796542189091.jpg';
 import stageDuckHuntImg from '../assets/images/stage_duck_hunt_art_1796542189612.jpg';
@@ -44,6 +45,7 @@ import stageFrogHopImg from '../assets/images/stage_frog_hop_art_1796667189921.j
 import stageTugWarImg from '../assets/images/stage_tug_war_art_1796667190344.jpg';
 import stageBrickBreakerImg from '../assets/images/stage_brick_breaker_art_1796667190398.jpg';
 import stageRobloxObbyImg from '../assets/images/stage_roblox_obby_art_1796828393386.jpg';
+import stageAzzouzJumpImg from '../assets/images/stage_azzouz_hurdles_art_1797064510540.jpg';
 
 export type StageId =
   | 'car_race'
@@ -53,7 +55,8 @@ export type StageId =
   | 'frog_hop'
   | 'tug_war'
   | 'brick_breaker'
-  | 'roblox_obby';
+  | 'roblox_obby'
+  | 'azzouz_jump';
 
 interface GamesHubProps {
   onBack: () => void;
@@ -177,6 +180,18 @@ const STAGES: Array<{
     accentBorder: 'border-sky-400/50 hover:border-sky-300',
     btnClass: 'bg-sky-400 hover:bg-sky-300 text-slate-950',
     fallbackGradient: 'from-sky-900/70 to-slate-950'
+  },
+  {
+    id: 'azzouz_jump',
+    stageNum: 9,
+    title: 'عزوز للقفز',
+    modeSupport: 'solo',
+    descMulDiv: 'اقفز بعزوز فوق الحواجز بحل مسائل الضرب والقسمة.',
+    descAddSub: 'اقفز بعزوز فوق الحواجز بحل مسائل الجمع والطرح.',
+    image: stageAzzouzJumpImg,
+    accentBorder: 'border-amber-400/50 hover:border-amber-300',
+    btnClass: 'bg-amber-400 hover:bg-amber-300 text-slate-950',
+    fallbackGradient: 'from-orange-900/70 to-slate-950'
   }
 ];
 
@@ -188,7 +203,8 @@ const DEFAULT_STAGE_PROGRESS: Record<StageId, StageProgress> = {
   frog_hop: { completed: false, stars: 0 },
   tug_war: { completed: false, stars: 0 },
   brick_breaker: { completed: false, stars: 0 },
-  roblox_obby: { completed: false, stars: 0 }
+  roblox_obby: { completed: false, stars: 0 },
+  azzouz_jump: { completed: false, stars: 0 }
 };
 
 type TrackProgressMap = Record<MathTrack, Record<StageId, StageProgress>>;
@@ -374,6 +390,18 @@ export const GamesHub: React.FC<GamesHubProps> = ({
         stageNumber={8}
         initialTrack={activeTrack}
         onStageComplete={stars => updateStageProgress('roblox_obby', stars)}
+        onNextStage={() => setActiveStage('azzouz_jump')}
+      />
+    );
+  }
+  if (activeStage === 'azzouz_jump') {
+    return (
+      <AzzouzJumpGame
+        onBack={() => setActiveStage(null)}
+        backLabel="المراحل"
+        stageNumber={9}
+        initialTrack={activeTrack}
+        onStageComplete={stars => updateStageProgress('azzouz_jump', stars)}
       />
     );
   }
