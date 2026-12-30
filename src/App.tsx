@@ -567,7 +567,9 @@ function detectGamesOnlyRoute(): {
       'roblox-obby': 'roblox_obby',
       'roblox_obby': 'roblox_obby',
       'azzouz-jump': 'azzouz_jump',
-      'azzouz_jump': 'azzouz_jump'
+      'azzouz_jump': 'azzouz_jump',
+      'pet-care': 'pet_care',
+      'pet_care': 'pet_care'
     };
 
     const isGamesPath = path === '/games' || path.startsWith('/games/');

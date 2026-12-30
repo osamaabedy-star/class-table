@@ -36,16 +36,18 @@ import { TugOfWarGame } from './TugOfWarGame';
 import { BrickBreakerGame } from './BrickBreakerGame';
 import { RobloxObbyGame } from './RobloxObbyGame';
 import { AzzouzJumpGame } from './AzzouzJumpGame';
+import { PetCareGame } from './PetCareGame';
 
 import stageCarRaceImg from '../assets/images/stage_car_race_art_1796542189091.jpg';
 import stageDuckHuntImg from '../assets/images/stage_duck_hunt_art_1796542189612.jpg';
 import stageBalloonPopImg from '../assets/images/stage_balloon_pop_art_1796542190506.jpg';
 import stagePenaltyKickImg from '../assets/images/stage_penalty_kick_art_1796542190108.jpg';
-import stageFrogHopImg from '../assets/images/stage_frog_hop_art_1796667189921.jpg';
+import stageFrogHopImg from '../assets/images/frog_setup_hero_1798568702082.jpg';
 import stageTugWarImg from '../assets/images/stage_tug_war_art_1796667190344.jpg';
 import stageBrickBreakerImg from '../assets/images/stage_brick_breaker_art_1796667190398.jpg';
 import stageRobloxObbyImg from '../assets/images/stage_roblox_obby_art_1796828393386.jpg';
 import stageAzzouzJumpImg from '../assets/images/stage_azzouz_hurdles_art_1797064510540.jpg';
+import stagePetCareImg from '../assets/images/stage_pet_care_art_1798567700873.jpg';
 
 export type StageId =
   | 'car_race'
@@ -56,7 +58,10 @@ export type StageId =
   | 'tug_war'
   | 'brick_breaker'
   | 'roblox_obby'
-  | 'azzouz_jump';
+  | 'azzouz_jump'
+  | 'pet_care';
+
+export type PlayerSection = 'boys' | 'girls';
 
 interface GamesHubProps {
   onBack: () => void;
@@ -72,11 +77,13 @@ interface StageProgress {
 
 const STORAGE_KEY_V1 = 'riyadh_ebdaa_game_stages_v1';
 const STORAGE_KEY_V2 = 'riyadh_ebdaa_game_stages_v2';
+const SECTION_STORAGE_KEY = 'riyadh_ebdaa_games_section_v1';
 
 const STAGES: Array<{
   id: StageId;
   stageNum: number;
   title: string;
+  section: 'boys' | 'girls' | 'shared';
   modeSupport: 'solo' | 'both';
   descMulDiv: string;
   descAddSub: string;
@@ -89,6 +96,7 @@ const STAGES: Array<{
     id: 'car_race',
     stageNum: 1,
     title: 'سباق السيارات',
+    section: 'boys',
     modeSupport: 'both',
     descMulDiv: 'تزود بالوقود وتسابق بحل مسائل الضرب والقسمة.',
     descAddSub: 'تزود بالوقود وتسابق بحل مسائل الجمع والطرح.',
@@ -101,6 +109,7 @@ const STAGES: Array<{
     id: 'duck_hunt',
     stageNum: 2,
     title: 'صياد البط',
+    section: 'boys',
     modeSupport: 'solo',
     descMulDiv: 'صوّب على البطة الحاملة للناتج الصحيح في البحيرة.',
     descAddSub: 'صوّب على البطة الحاملة لناتج الجمع أو الطرح.',
@@ -113,6 +122,7 @@ const STAGES: Array<{
     id: 'balloon_pop',
     stageNum: 3,
     title: 'تفجير البالونات',
+    section: 'shared',
     modeSupport: 'solo',
     descMulDiv: 'فجّر البالون الذي يحمل الناتج الصحيح قبل صعوده.',
     descAddSub: 'فجّر البالون الحامل لناتج الجمع أو الطرح.',
@@ -125,6 +135,7 @@ const STAGES: Array<{
     id: 'penalty_kick',
     stageNum: 4,
     title: 'ركلات الترجيح',
+    section: 'boys',
     modeSupport: 'both',
     descMulDiv: 'سدد الكرة داخل الشباك بحل مسائل الضرب والقسمة.',
     descAddSub: 'سدد الكرة داخل الشباك بحل مسائل الجمع والطرح.',
@@ -137,6 +148,7 @@ const STAGES: Array<{
     id: 'frog_hop',
     stageNum: 5,
     title: 'قفز الضفدع',
+    section: 'shared',
     modeSupport: 'solo',
     descMulDiv: 'اقفز بالضفدع فوق الورقة الصحيحة نحو الشاطئ.',
     descAddSub: 'اقفز فوق الورقة الحاملة لناتج الجمع أو الطرح.',
@@ -149,6 +161,7 @@ const STAGES: Array<{
     id: 'tug_war',
     stageNum: 6,
     title: 'شدّ الحبل',
+    section: 'boys',
     modeSupport: 'both',
     descMulDiv: 'اسحب الحبل نحو فريقك مع كل إجابة صحيحة.',
     descAddSub: 'اسحب الحبل بحل مسائل الجمع والطرح السريعة.',
@@ -161,6 +174,7 @@ const STAGES: Array<{
     id: 'brick_breaker',
     stageNum: 7,
     title: 'تدمير الطوب',
+    section: 'boys',
     modeSupport: 'solo',
     descMulDiv: 'حطّم جدار الطوب بحل مسألة كل طوبة بدقة.',
     descAddSub: 'حطّم جدار الطوب بحل مسائل الجمع والطرح.',
@@ -173,6 +187,7 @@ const STAGES: Array<{
     id: 'roblox_obby',
     stageNum: 8,
     title: 'كنوز روبلوكس',
+    section: 'shared',
     modeSupport: 'both',
     descMulDiv: 'تمشَّ في العالم وافتح الصناديق لحل مسائل الضرب والقسمة.',
     descAddSub: 'استكشف المناطق وافتح الكنوز بحل مسائل الجمع والطرح.',
@@ -185,6 +200,7 @@ const STAGES: Array<{
     id: 'azzouz_jump',
     stageNum: 9,
     title: 'عزوز للقفز',
+    section: 'boys',
     modeSupport: 'solo',
     descMulDiv: 'اقفز بعزوز فوق الحواجز بحل مسائل الضرب والقسمة.',
     descAddSub: 'اقفز بعزوز فوق الحواجز بحل مسائل الجمع والطرح.',
@@ -192,6 +208,19 @@ const STAGES: Array<{
     accentBorder: 'border-amber-400/50 hover:border-amber-300',
     btnClass: 'bg-amber-400 hover:bg-amber-300 text-slate-950',
     fallbackGradient: 'from-orange-900/70 to-slate-950'
+  },
+  {
+    id: 'pet_care',
+    stageNum: 1,
+    title: 'رعاية الحيوان الأليف',
+    section: 'girls',
+    modeSupport: 'solo',
+    descMulDiv: 'أطعمي حيوانكِ وبدّلي ملابسه بحل مسائل الضرب والقسمة.',
+    descAddSub: 'اعتني بحيوانكِ الأليف بحل مسائل الجمع والطرح.',
+    image: stagePetCareImg,
+    accentBorder: 'border-pink-400/50 hover:border-pink-300',
+    btnClass: 'bg-pink-400 hover:bg-pink-300 text-slate-950',
+    fallbackGradient: 'from-pink-900/70 to-slate-950'
   }
 ];
 
@@ -204,7 +233,8 @@ const DEFAULT_STAGE_PROGRESS: Record<StageId, StageProgress> = {
   tug_war: { completed: false, stars: 0 },
   brick_breaker: { completed: false, stars: 0 },
   roblox_obby: { completed: false, stars: 0 },
-  azzouz_jump: { completed: false, stars: 0 }
+  azzouz_jump: { completed: false, stars: 0 },
+  pet_care: { completed: false, stars: 0 }
 };
 
 type TrackProgressMap = Record<MathTrack, Record<StageId, StageProgress>>;
@@ -220,6 +250,16 @@ export const GamesHub: React.FC<GamesHubProps> = ({
   initialStage = null,
   initialTrack = 'mul_div'
 }) => {
+  const [playerSection, setPlayerSection] = useState<PlayerSection>(() => {
+    if (initialStage === 'pet_care') return 'girls';
+    try {
+      const saved = localStorage.getItem(SECTION_STORAGE_KEY);
+      if (saved === 'girls' || saved === 'boys') return saved;
+    } catch {
+      // ignore
+    }
+    return 'boys';
+  });
   const [activeTrack, setActiveTrack] = useState<MathTrack>(initialTrack);
   const [activeStage, setActiveStage] = useState<StageId | null>(initialStage);
   const [soundOn, setSoundOn] = useState<boolean>(true);
@@ -252,6 +292,14 @@ export const GamesHub: React.FC<GamesHubProps> = ({
   useEffect(() => {
     setActiveTrack(initialTrack);
   }, [initialTrack]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SECTION_STORAGE_KEY, playerSection);
+    } catch {
+      // ignore
+    }
+  }, [playerSection]);
 
   const progress = allProgress[activeTrack];
 
@@ -405,9 +453,28 @@ export const GamesHub: React.FC<GamesHubProps> = ({
       />
     );
   }
+  if (activeStage === 'pet_care') {
+    return (
+      <PetCareGame
+        onBack={() => setActiveStage(null)}
+        backLabel="المراحل"
+        stageNumber={1}
+        initialTrack={activeTrack}
+        onStageComplete={stars => updateStageProgress('pet_care', stars)}
+        onNextStage={() => setActiveStage('balloon_pop')}
+      />
+    );
+  }
 
-  const completedCount = STAGES.filter(s => progress[s.id]?.completed).length;
-  const totalStars = STAGES.reduce((acc, s) => acc + (progress[s.id]?.stars || 0), 0);
+  const visibleStages =
+    playerSection === 'girls'
+      ? STAGES.filter(s => s.section === 'girls' || s.section === 'shared').sort(
+          (a, b) => (a.section === 'girls' ? -1 : 1) - (b.section === 'girls' ? -1 : 1)
+        )
+      : STAGES.filter(s => s.section === 'boys' || s.section === 'shared');
+
+  const completedCount = visibleStages.filter(s => progress[s.id]?.completed).length;
+  const totalStars = visibleStages.reduce((acc, s) => acc + (progress[s.id]?.stars || 0), 0);
 
   return (
     <div className="min-h-screen bg-slate-950 text-white font-sans flex flex-col justify-between dir-rtl">
@@ -487,8 +554,42 @@ export const GamesHub: React.FC<GamesHubProps> = ({
       </header>
 
       <main className="flex-1 flex flex-col items-center justify-center p-3 sm:p-4 max-w-6xl mx-auto w-full my-auto space-y-3">
-        {/* شريط اختيار القسم + ملخص التقدم + دلالات الرموز في صف مدمج */}
+        {/* شريط اختيار ولد / بنت + اختيار القسم + ملخص التقدم */}
         <div className="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-2.5 sm:px-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          {/* اختيار ولد أو بنت */}
+          <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playTap();
+                setPlayerSection('boys');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                playerSection === 'boys'
+                  ? 'bg-sky-500 text-slate-950 shadow'
+                  : 'text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              <span>👦</span>
+              <span>ولد (البنين)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playTap();
+                setPlayerSection('girls');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                playerSection === 'girls'
+                  ? 'bg-pink-400 text-slate-950 shadow'
+                  : 'text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              <span>👧</span>
+              <span>بنت (البنات)</span>
+            </button>
+          </div>
+
           {/* التبديل السريع بين القسمين من الخارج */}
           <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
             <button
@@ -523,38 +624,38 @@ export const GamesHub: React.FC<GamesHubProps> = ({
             </button>
           </div>
 
-          {/* مفتاح رموز الألعاب الفردية والزوجية + المراحل والنجوم */}
-          <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold">
-            <div className="flex items-center gap-2 text-slate-300">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-cyan-300">
-                <User className="w-3 h-3" />
-                <span>فردي فقط</span>
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 border border-amber-500/30 text-amber-300">
-                <Users className="w-3 h-3" />
-                <span>فردي وزوجي</span>
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3 font-mono">
-              <span className="flex items-center gap-1 text-emerald-400">
-                <Trophy className="w-3.5 h-3.5" />
-                <span>{toHindi(completedCount)}/{toHindi(STAGES.length)}</span>
-              </span>
-              <span className="flex items-center gap-1 text-amber-400">
-                <Star className="w-3.5 h-3.5 fill-amber-400" />
-                <span>{toHindi(totalStars)}/{toHindi(STAGES.length * 3)}</span>
-              </span>
-            </div>
+          {/* ملخص المراحل والنجوم */}
+          <div className="flex items-center gap-3 text-[11px] font-bold font-mono tabular-nums">
+            <span className="flex items-center gap-1 text-emerald-400">
+              <Trophy className="w-3.5 h-3.5" />
+              <span>{toHindi(completedCount)}/{toHindi(visibleStages.length)}</span>
+            </span>
+            <span className="flex items-center gap-1 text-amber-400">
+              <Star className="w-3.5 h-3.5 fill-amber-400" />
+              <span>{toHindi(totalStars)}/{toHindi(visibleStages.length * 3)}</span>
+            </span>
           </div>
+        </div>
+
+        {/* عنوان القسم النشط */}
+        <div className="w-full flex items-center justify-between px-1 text-xs font-bold text-slate-400">
+          <span className={playerSection === 'girls' ? 'text-pink-300' : 'text-sky-300'}>
+            {playerSection === 'girls'
+              ? 'ألعاب البنات · الأولى: رعاية الحيوان الأليف، تليها الألعاب المشتركة'
+              : 'ألعاب البنين · تسع مراحل من التحديات والمغامرات'}
+          </span>
+          <span className="hidden sm:inline text-slate-500">
+            فردي أو زوجي حسب الرمز أعلى كل بطاقة
+          </span>
         </div>
 
         {/* شبكة مربعات الألعاب المصغرة والمدمجة */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3 w-full">
-          {STAGES.map(stage => {
+          {visibleStages.map((stage, idx) => {
             const stProg = progress[stage.id] || { completed: false, stars: 0 };
             const isBroken = brokenImages[stage.id];
             const isBoth = stage.modeSupport === 'both';
+            const displayStageNum = playerSection === 'girls' ? idx + 1 : stage.stageNum;
 
             return (
               <motion.div
@@ -611,7 +712,11 @@ export const GamesHub: React.FC<GamesHubProps> = ({
                   {/* رقم المرحلة والنجوم */}
                   <div className="absolute bottom-1.5 right-2 left-2 flex items-center justify-between text-[10px] font-black">
                     <span className="text-white drop-shadow">
-                      مرحلة {toHindi(stage.stageNum)}
+                      {stage.section === 'girls'
+                        ? 'لعبة البنات الأولى'
+                        : stage.section === 'shared'
+                        ? `مرحلة ${toHindi(displayStageNum)} · مشتركة`
+                        : `مرحلة ${toHindi(displayStageNum)}`}
                     </span>
                     <div className="flex items-center gap-0.5">
                       {[1, 2, 3].map(starIdx => (

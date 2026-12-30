@@ -11,3 +11,59 @@ body {
   background-color: #f8fafc;
 }
 
+@keyframes lilyPadFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) rotate(1.2deg);
+  }
+}
+
+@keyframes waterRippleOut {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+
+@keyframes frogBubbleRise {
+  0% {
+    transform: translate3d(0, 2px, 0) scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(0, -22px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.animate-lily-float {
+  animation: lilyPadFloat 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-water-ripple {
+  animation: waterRippleOut 2.2s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-frog-bubble {
+  animation: frogBubbleRise 1.6s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-lily-float,
+  .animate-water-ripple,
+  .animate-frog-bubble {
+    animation: none;
+  }
+}
